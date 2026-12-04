@@ -388,6 +388,24 @@ input[type=range]{padding:0;border:0;accent-color:var(--gain)}
 .tools .card{border:0;padding:0;background:transparent;box-shadow:none}
 .cmsg{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
 .cmsg textarea{font-size:14.5px;line-height:1.45}
+.trk-steps{display:grid;gap:0}
+.trk-step{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.trk-ic{font-size:20px;width:26px;text-align:center}
+.trk-l{flex:1;min-width:0}.trk-l small{display:block;color:var(--muted);font-size:12px}
+.trk-v{text-align:right}.trk-v b{font-size:18px;display:block}
+.trk-link{display:flex;gap:6px;align-items:baseline;padding:4px 0 4px 50px;font-size:13px;color:var(--muted)}
+.trk-link span{font-weight:700;color:var(--ink)}
+.evo{font-size:11.5px;font-weight:700;color:var(--muted)}.evo.up{color:var(--gain)}.evo.down{color:var(--leak)}
+.trk-val{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.trk-val>div{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg)}
+.trk-val b{display:block;font-size:20px}.trk-val small{color:var(--muted);font-size:12.5px}
+.trk-tab{width:100%;border-collapse:collapse;font-size:14px}
+.trk-tab th{text-align:right;font-size:12px;color:var(--muted);font-weight:600;padding:6px}
+.trk-tab th:first-child,.trk-tab td:first-child{text-align:left;padding-left:0}
+.trk-tab td{text-align:right;padding:9px 6px;border-top:1px solid var(--line);vertical-align:top}
+.trk-tab small{color:var(--muted)}
+.trk-bar{height:4px;background:var(--line);border-radius:4px;margin-top:6px;max-width:160px}.trk-bar i{display:block;height:100%;background:var(--gain);border-radius:4px}
+@media (max-width:860px){.trk-val{grid-template-columns:1fr}}
 .kmore{display:block;margin-top:10px;font-size:12.5px;color:var(--muted)}
 .ktile:hover .kmore{color:var(--ink)}
 .det-list{max-height:60vh}
@@ -2023,6 +2041,10 @@ function skelStats(){
     +'<div class="custp" id="scust" hidden><label for="sA">Du</label><input type="date" id="sA"><label for="sB">au</label><input type="date" id="sB"></div>'
     +'<p class="sub" id="spd" style="margin:0"></p>'
     +'<div class="skpi" id="skpi"></div><div class="skpi2" id="skpi2"></div>'
+    +'<section class="card" id="tdort" aria-label="Argent qui dort"></section>'
+    +'<section class="card" id="tfun" aria-label="Parcours client"></section>'
+    +'<section class="card" id="tsrc" aria-label="D\'où vient ton argent"></section>'
+    +'<section class="card" id="tmon" aria-label="Argent à venir"></section>'
     +'<section class="card" id="sres" aria-label="Réseaux sociaux"></section>'
     +'<section class="card" id="schart"><h2 id="scht">Chiffre d\'affaires encaissé</h2><div class="bars" id="sbars"></div><div class="bxl"><span id="sl0"></span><span id="sl1"></span></div></section></div>';
 }
@@ -2087,6 +2109,7 @@ function paintStats(){
   var calls = S.prospects.filter(function(p){ return inr(p.heldAt); }).length;
   var cn = CAND.list.filter(function(c){ return inr(new Date(c.created_at).getTime()); }).length;
   $('#skpi2').innerHTML = tile('','DM envoyés',fmtN(dm),null,'dm') + tile('','Calls faits',fmtN(calls),null,'calls') + tile('','Candidatures',CAND.ok?fmtN(cn):'—',null,'cand');
+  paintTracker(a, b);
   var jours = Math.round((b-a)/DAY);
   if(S.statPer==='day'){ $('#schart').hidden = true; return; }
   $('#schart').hidden = false;
@@ -2097,6 +2120,202 @@ function paintStats(){
   $('#sbars').innerHTML = pts.map(function(p){ var l = parMois ? new Date(p.a).toLocaleDateString('fr-FR',{month:'long'}) : dShort(p.a); return '<i class="'+(p.v?'':'z')+'" style="height:'+(p.v/mx*100)+'%" title="'+esc(l)+' : '+eur(p.v)+'"></i>'; }).join('');
   var f2 = function(t){ return parMois ? new Date(t).toLocaleDateString('fr-FR',{month:'short'}) : dShort(t); };
   $('#sl0').textContent = f2(pts[0].a); $('#sl1').textContent = f2(pts[pts.length-1].a);
+}
+
+/* ---------- Tracker : tout le parcours, de la vue jusqu'à l'argent ---------- */
+var TRK = {k:'', cur:null, prev:null, loading:false};
+var JOUR_MS = 86400000;
+function trkPrev(a, b){
+  // Même période juste avant. Si la période n'est pas finie, on compare au même nombre de jours.
+  var now = Date.now(), fin = Math.min(b, now), pa, pb;
+  if(S.statPer==='month'){ var d = new Date(a); pa = new Date(d.getFullYear(), d.getMonth()-1, 1).getTime(); }
+  else if(S.statPer==='year'){ var y = new Date(a); pa = new Date(y.getFullYear()-1, 0, 1).getTime(); }
+  else pa = a - (b - a);
+  pb = pa + (fin - a);
+  return [pa, pb, fin];
+}
+function loadTracker(a, b, key){
+  if(TRK.loading || !DHA.adminKey()) return;
+  TRK.loading = true; TRK.k = key; if(!TRK.cur || TRK.ck!==key){ TRK.cur = TRK.prev = null; } TRK.ck = key;
+  var pv = TRK.pv, iso = function(t){ return new Date(t).toISOString(); };
+  Promise.all([
+    DHA.admin('dha_admin_chiffres', {p_debut:iso(a), p_fin:iso(pv[2])}),
+    DHA.admin('dha_admin_chiffres', {p_debut:iso(pv[0]), p_fin:iso(pv[1])})
+  ]).then(function(r){ if(TRK.k===key){ TRK.cur = r[0]||{}; TRK.prev = r[1]||{}; } TRK.loading = false; schedule(); })
+    .catch(function(){ if(TRK.k===key){ TRK.cur = {erreur:true}; TRK.prev = {}; } TRK.loading = false; schedule(); });
+}
+// Source d'un prospect (et donc du client qui en vient)
+function srcCand(src){ src = String(src||''); if(/ami|membre/i.test(src)) return 'Ami / membre'; if(['TikTok','Instagram','Snapchat'].indexOf(src)>=0) return src; return 'Autre'; }
+function srcProspect(p){
+  if(!p) return 'Inconnue';
+  if(p.fromCand){ var c = candById(p.fromCand); return c ? srcCand(c.source) : 'Candidature'; }
+  var s0 = String(p.source||''), pl = p.platform && p.platform!=='Autre' ? ' '+p.platform : '';
+  if(/^Ebook/i.test(s0)) return 'Ebook'+pl;
+  if(/^Like ou abonn/i.test(s0)) return 'DM'+pl;
+  if(/Recommandation/i.test(s0)) return 'Ami / membre';
+  return 'Autre';
+}
+var SOURCES_CLIENT = ['TikTok','Instagram','Snapchat','Ami / membre','DM Instagram','DM TikTok','Ebook','Autre'];
+function prenom1(t){ return normName(String(t||'').trim().split(/\s+/)[0]); }
+// Candidature qui correspond à un client (même prénom, envoyée peu avant son entrée)
+function candDuClient(c){
+  var mots = String(c.name||'').trim().split(/\s+/).map(normName).filter(function(x){ return x.length>=3; }); if(!mots.length) return null;
+  var t = Number(c.startAt)||Date.now();
+  return CAND.list.filter(function(k){ var tk = new Date(k.created_at).getTime(); return mots.indexOf(prenom1(k.prenom))>=0 && tk <= t+2*JOUR_MS && tk >= t-60*JOUR_MS; })
+    .sort(function(x,y){ return new Date(y.created_at)-new Date(x.created_at); })[0] || null;
+}
+function srcClient(c){
+  if(c.source) return c.source;
+  var p = c.prospectId ? S.prospects.filter(function(x){ return x.id===c.prospectId; })[0] : null;
+  if(!p) p = S.prospects.filter(function(x){ return x.clientId===c.id; })[0];
+  if(!p && c.pseudo){ var k = normPseudo(c.pseudo); p = S.prospects.filter(function(x){ return normPseudo(x.handle)===k; })[0]; }
+  if(p) return srcProspect(p);
+  var m = memberOf(c); if(m && m.parraine_par) return 'Ami / membre';
+  var k = candDuClient(c); if(k) return srcCand(k.source);
+  return 'Inconnue';
+}
+function trkMetrics(a, b, srv){
+  var inr = function(t){ t = Number(t)||0; return t>=a && t<b; };
+  var cls = signes().filter(function(c){ return inr(c.startAt); });
+  return {
+    vues:(Number(srv.vues_ig)||0)+(Number(srv.vues_tt)||0), visiteurs:Number(srv.visiteurs)||0, play:Number(srv.play)||0,
+    leads:Number(srv.leads)||0, cand:Number(srv.cand)||0,
+    dm:sumLogs(S.dmlogs.filter(function(l){ return inr(l.date); })),
+    calls:S.prospects.filter(function(p){ return inr(p.heldAt); }).length,
+    clients:cls.length, signe:cls.reduce(function(t,c){ return t+(Number(c.price)||0); },0),
+    ca:encaisse(a, b)
+  };
+}
+function trkEvo(v, w){
+  if(w==null) return '';
+  if(!w && !v) return '';
+  if(!w) return '<span class="evo up">nouveau</span>';
+  var d = Math.round((v-w)/w*100);
+  if(d===0) return '<span class="evo">=</span>';
+  return '<span class="evo '+(d>0?'up':'down')+'">'+(d>0?'▲ +':'▼ ')+d+' %</span>';
+}
+function trkRate(n, d){ return d>0 && n<=d ? Math.round(n/d*1000)/10 : null; }
+function paintTracker(a, b){
+  if(!$('#tfun')) return;
+  if(!LEADS.ok) loadLeads();
+  // La fin « maintenant » est figée au chargement (sinon la clé changerait à chaque milliseconde)
+  var key = a+'|'+b;
+  if(TRK.k!==key || (TRK.at && Date.now()-TRK.at > 5*60000 && !TRK.loading)){ TRK.pv = trkPrev(a, b); TRK.at = Date.now(); loadTracker(a, b, key); }
+  var pv = TRK.pv;
+  var srv = TRK.k===key ? TRK.cur : null, srvP = TRK.k===key ? TRK.prev : null;
+  var cmpLbl = S.statPer==='month' ? 'le mois dernier' : S.statPer==='year' ? 'l\'an dernier' : S.statPer==='week' ? 'la semaine dernière' : S.statPer==='day' ? 'hier' : 'la période d\'avant';
+  var cmpA = S.statPer==='month' ? 'au mois dernier' : S.statPer==='year' ? 'à l\'an dernier' : S.statPer==='week' ? 'à la semaine dernière' : S.statPer==='day' ? 'à hier' : 'à la période d\'avant';
+  if(b > Date.now() && S.statPer!=='day') cmpA += ', au même jour';
+
+  /* --- 1. Parcours client --- */
+  var h = '<h2>🧭 Ton parcours client</h2><p class="sub" style="margin:0 0 14px">Tout est automatique, de la vue de tes vidéos jusqu\'à l\'argent. Les flèches comparent '+esc(cmpA)+'.</p>';
+  var M = null, P = null;
+  if(!srv) h += '<p class="note">Chargement de tes chiffres…</p>';
+  else if(srv.erreur) h += '<p class="note">Chiffres indisponibles pour l\'instant (vérifie ta connexion).</p>';
+  else {
+    M = trkMetrics(a, pv[2], srv); P = trkMetrics(pv[0], pv[1], srvP||{});
+    var vieux = []; [['Instagram', srv.ig_dernier],['TikTok', srv.tt_dernier]].forEach(function(x){ if(x[1] && (Date.now()-new Date(x[1]).getTime()) > 3*JOUR_MS) vieux.push(x[0]+' (dernières données le '+dShort(new Date(x[1]).getTime())+')'); });
+    if(vieux.length) h += '<div class="callout leak" style="margin-bottom:12px"><strong>⚠️ Données pas à jour</strong><p style="margin-top:4px">'+esc(vieux.join(', '))+'. La synchro automatique semble arrêtée : les vues de cette période sont incomplètes.</p></div>';
+    var steps = [
+      ['🎬','Vues de tes vidéos', M.vues, P.vues, 'Insta + TikTok'],
+      ['🌐','Visiteurs du site', M.visiteurs, P.visiteurs, ''],
+      ['▶️','Ont lancé la vidéo', M.play, P.play, ''],
+      ['📝','Candidatures', M.cand, P.cand, ''],
+      ['📞','Calls faits', M.calls, P.calls, 'candidatures + DM'],
+      ['🎓','Clients signés', M.clients, P.clients, ''],
+      ['💶','Encaissé', M.ca, P.ca, '']
+    ];
+    var rates = [], mx = 0;
+    h += '<div class="trk-steps">';
+    steps.forEach(function(st, i){
+      var money = i===steps.length-1;
+      h += '<div class="trk-step"><span class="trk-ic">'+st[0]+'</span><div class="trk-l"><b>'+st[1]+'</b>'+(st[4]?'<small>'+st[4]+'</small>':'')+'</div><div class="trk-v"><b>'+(money?eur(st[2]):fmtN(st[2]))+'</b>'+trkEvo(st[2], st[3])+'</div></div>';
+      if(i < steps.length-2){
+        var r = trkRate(steps[i+1][2], st[2]), rp = trkRate(steps[i+1][3], st[3]);
+        rates.push({i:i, r:r, rp:rp});
+        h += '<div class="trk-link" id="trkl'+i+'"><span>↓ '+(r==null?'—':pct(r))+'</span>'+(rp!=null&&r!=null?'<small>('+pct(rp)+' avant)</small>':'')+'</div>';
+      }else if(i===steps.length-2){
+        h += '<div class="trk-link"><span>↓ '+(M.clients?eur(M.signe/M.clients)+' en moyenne par client signé':'')+'</span></div>';
+      }
+    });
+    h += '</div>';
+    // Le maillon qui a le plus baissé par rapport à la période d'avant
+    var pire = null;
+    rates.forEach(function(x){ if(x.r!=null && x.rp!=null && x.rp>0){ var chute = (x.r - x.rp)/x.rp; if(chute < -0.15 && (!pire || chute < pire.chute)) pire = {i:x.i, r:x.r, rp:x.rp, chute:chute}; } });
+    if(pire){ var nomA = steps[pire.i][1].toLowerCase(), nomB = steps[pire.i+1][1].toLowerCase();
+      h += '<div class="callout leak" style="margin-top:14px"><strong>Ce qui a le plus baissé : '+esc(nomA)+' → '+esc(nomB)+'</strong><p style="margin-top:4px">'+pct(pire.r)+' contre '+pct(pire.rp)+' '+esc(cmpLbl)+'. C\'est le premier endroit à regarder.</p></div>'; }
+    // Valeur de chaque étape
+    var parCall = M.calls ? M.signe/M.calls : 0, parCand = M.cand ? M.signe/M.cand : 0, parVis = M.visiteurs ? M.ca/M.visiteurs : 0;
+    if(M.signe){
+      var vv = function(x){ return !x ? '—' : x>=1 ? eur(x) : x.toLocaleString('fr-FR',{maximumFractionDigits:2})+' €'; };
+      h += '<div class="trk-val"><div><b>'+vv(parCall)+'</b><small>signés par call fait</small></div><div><b>'+vv(parCand)+'</b><small>signés par candidature</small></div><div><b>'+vv(parVis)+'</b><small>encaissés par visiteur du site</small></div></div>';
+      if(M.clients && !M.calls) h += '<p class="note" style="margin:10px 0 0">'+M.clients+' client'+(M.clients>1?'s':'')+' signé'+(M.clients>1?'s':'')+' mais aucun call noté « fait » : passe tes prospects à l\'étape « Call fait » pour que le tracker calcule tes taux.</p>';
+      var calSem = M.calls ? Math.round(parCall*4.3) : 0;
+      if(calSem) h += '<p class="sub" style="margin:10px 0 0">💡 Avec tes taux actuels, <b style="color:var(--ink)">1 call de plus par semaine ≈ +'+eur(calSem)+' signés par mois</b>.</p>';
+    }else h += '<p class="note" style="margin-top:12px">Pas encore de client signé sur la période : la valeur de chaque étape s\'affichera dès le premier.</p>';
+  }
+  $('#tfun').innerHTML = h;
+
+  /* --- 2. D'où vient ton argent --- */
+  var inr = function(t){ t = Number(t)||0; return t>=a && t<b; }, R = {};
+  var row = function(k){ return R[k] = R[k] || {k:k, entrees:0, calls:0, clients:0, signe:0}; };
+  CAND.list.forEach(function(c){ if(inr(new Date(c.created_at).getTime())) row(srcCand(c.source)).entrees++; });
+  S.prospects.forEach(function(p){ if(!p.fromCand && inr(p.dmAt||p.repliedAt)) row(srcProspect(p)).entrees++; if(inr(p.heldAt)) row(srcProspect(p)).calls++; });
+  signes().forEach(function(c){ if(inr(c.startAt)){ var r = row(srcClient(c)); r.clients++; r.signe += Number(c.price)||0; } });
+  var rows = Object.keys(R).map(function(k){ return R[k]; }).sort(function(x,y){ return y.signe-x.signe || y.clients-x.clients || y.calls-x.calls || y.entrees-x.entrees; });
+  var tot = rows.reduce(function(t,r){ return t+r.signe; },0);
+  var hs = '<h2>📍 D\'où vient ton argent</h2><p class="sub" style="margin:0 0 12px">Chaque client est relié à son prospect, puis à sa candidature ou à ton DM. « Entrées » = candidatures + prospects ajoutés sur la période.</p>';
+  hs += rows.length ? '<div style="overflow-x:auto"><table class="trk-tab"><thead><tr><th>Source</th><th>Entrées</th><th>Calls</th><th>Clients</th><th>Signé</th></tr></thead><tbody>'
+    + rows.map(function(r){ var part = tot ? Math.round(r.signe/tot*100) : 0;
+      return '<tr><td><b>'+esc(r.k)+'</b>'+(part?'<div class="trk-bar"><i style="width:'+part+'%"></i></div>':'')+'</td><td>'+fmtN(r.entrees)+'</td><td>'+fmtN(r.calls)+'</td><td>'+fmtN(r.clients)+'</td><td><b>'+eur(r.signe)+'</b>'+(part?'<small> '+part+' %</small>':'')+'</td></tr>'; }).join('')
+    + '</tbody></table></div>' : '<p class="note">Rien sur cette période.</p>';
+  var sansSrc = signes().filter(function(c){ return inr(c.startAt) && srcClient(c)==='Inconnue'; });
+  if(sansSrc.length) hs += '<div class="callout" style="margin-top:12px"><strong>'+sansSrc.length+' client'+(sansSrc.length>1?'s':'')+' sans source</strong><p class="sub" style="margin:4px 0 8px">Touche un nom et choisis « D\'où il vient » dans sa fiche pour que ton argent soit 100 % tracé.</p><div style="display:flex;gap:6px;flex-wrap:wrap">'
+    + sansSrc.map(function(c){ return '<button type="button" class="btn small" data-act="open-client" data-id="'+esc(c.id)+'">'+esc(c.name||'Sans nom')+'</button>'; }).join('')+'</div></div>';
+  $('#tsrc').innerHTML = hs;
+
+  /* --- 3. Argent à venir --- */
+  var now = Date.now(), finMois = new Date(new Date().getFullYear(), new Date().getMonth()+1, 1).getTime();
+  var att = S.clients.filter(function(c){ return c.status!=='perdu' && c.payMulti && remainingOf(c)>0; }).map(function(c){
+    var pays = (c.payments||[]).map(function(x){ return Number(x.at)||0; }).sort(function(x,y){ return y-x; });
+    var due = (pays[0] || c.startAt || now) + 30*JOUR_MS;
+    return {c:c, due:due, n:qkNextPay(c), retard:due < now};
+  }).sort(function(x,y){ return x.due-y.due; });
+  var reste = S.clients.filter(function(c){ return c.status!=='perdu'; }).reduce(function(t,c){ return t+remainingOf(c); },0);
+  var ceMois = att.filter(function(x){ return x.due < finMois; }).reduce(function(t,x){ return t+x.n; },0);
+  var encMois = encaisse(new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime(), finMois);
+  var mrr = srv && !srv.erreur ? Number(srv.copy_mrr)||0 : 0;
+  var hm = '<h2>💰 Argent à venir</h2><div class="trk-val">'
+    + '<div><b>'+eur(encMois+ceMois)+'</b><small>prévu ce mois ('+eur(encMois)+' déjà encaissés + '+eur(ceMois)+' de mensualités attendues)</small></div>'
+    + '<div><b>'+eur(reste)+'</b><small>reste à encaisser au total</small></div>'
+    + '<div><b>'+(srv&&!srv.erreur?eur(mrr)+'/mois':'—')+'</b><small>copy trading récurrent ('+(srv&&!srv.erreur?fmtN(srv.copy_actifs)+' abonné'+(srv.copy_actifs>1?'s':'')+' actif'+(srv.copy_actifs>1?'s':''):'…')+')</small></div></div>';
+  if(att.length) hm += '<div class="qk-list det-list" style="margin-top:12px">'+att.slice(0,8).map(function(x){
+      return detRow(esc(x.c.name||'Sans nom'), (x.retard?'<span style="color:var(--leak);font-weight:700">En retard</span> · attendu le ':'Attendu le ')+esc(dShort(x.due))+' · reste '+esc(euro(remainingOf(x.c))), '+'+euro(x.n), 'open-client', x.c.id); }).join('')+'</div>';
+  else hm += '<p class="note" style="margin-top:10px">Aucune mensualité en attente.</p>';
+  hm += '<p class="note" style="margin:10px 0 0">Les dates attendues sont estimées à 30 jours après le dernier paiement noté. Le copy trading n\'est pas compté dans l\'encaissé tant que ses paiements ne sont pas notés dans les fiches.</p>';
+  $('#tmon').innerHTML = hm;
+
+  /* --- 4. Argent qui dort (maintenant, peu importe la période) --- */
+  var nLeads = LEADS.ok ? leadsSansCand('vsl').filter(function(l){ return !l.contacte; }).length : 0;
+  var nEbook = LEADS.ok ? leadsSansCand('ebook').filter(function(l){ return !l.contacte; }).length : 0;
+  var nCand = CAND.list.filter(function(c){ return (c.statut||'nouvelle')==='nouvelle'; }).length;
+  var nCall = S.prospects.filter(function(p){ return p.status==='call'; }).length;
+  var nRel = S.prospects.filter(function(p){ return needsFollowUp(p) || prospectDue(p); }).length;
+  var retard = att.filter(function(x){ return x.retard; }), retardE = retard.reduce(function(t,x){ return t+x.n; },0);
+  var nEchec = srv && !srv.erreur ? Number(srv.copy_echec)||0 : 0;
+  var vCand = M && M.cand && M.signe ? M.signe/M.cand : 0, vCall = M && M.calls && M.signe ? M.signe/M.calls : 0;
+  var items = [];
+  if(retard.length) items.push(['🔴', retard.length+' mensualité'+(retard.length>1?'s':'')+' en retard', eur(retardE)+' à récupérer', 'debtors', '']);
+  if(nCall) items.push(['📞', nCall+' call'+(nCall>1?'s':'')+' booké'+(nCall>1?'s':'')+' à faire', vCall?'≈ '+eur(nCall*vCall)+' en jeu':'', 'goto-stage', 'call']);
+  if(nCand) items.push(['📝', nCand+' candidature'+(nCand>1?'s':'')+' pas encore contactée'+(nCand>1?'s':''), vCand?'≈ '+eur(nCand*vCand)+' en jeu':'', 'trk-go', 'cand']);
+  if(nLeads) items.push(['▶️', nLeads+' inscrit'+(nLeads>1?'s':'')+' à la vidéo pas contacté'+(nLeads>1?'s':''), '', 'trk-go', 'leads']);
+  if(nEbook) items.push(['📘', nEbook+' demande'+(nEbook>1?'s':'')+' d\'ebook pas contactée'+(nEbook>1?'s':''), '', 'trk-go', 'ebook']);
+  if(nRel) items.push(['🔔', nRel+' prospect'+(nRel>1?'s':'')+' à relancer', '', 'goto-relance', '']);
+  if(nEchec) items.push(['💳', nEchec+' paiement'+(nEchec>1?'s':'')+' copy trading échoué'+(nEchec>1?'s':''), '', 'trk-go', 'copy']);
+  $('#tdort').innerHTML = '<h2>⚡ Argent qui dort</h2><p class="sub" style="margin:0 0 6px">Ce que tu peux transformer en argent maintenant. Touche une ligne pour t\'en occuper.</p>'
+    + (items.length ? '<div class="qk-list det-list">'+items.map(function(it){
+        return '<button type="button" class="qk-item det-btn" data-act="'+it[3]+'"'+(it[4]?(it[3]==='goto-stage'?' data-stage="':' data-v="')+it[4]+'"':'')+'><span style="font-size:20px">'+it[0]+'</span><div style="flex:1;min-width:0"><b>'+esc(it[1])+'</b>'+(it[2]?'<small>'+esc(it[2])+'</small>':'')+'</div><span class="sub" aria-hidden="true">›</span></button>'; }).join('')+'</div>'
+      : '<p class="note">Rien en attente : tout est traité 🔥</p>');
 }
 
 /* ---------- Mes stats : d'où viennent les chiffres ---------- */
@@ -2932,6 +3151,7 @@ function openClient(c){
     +'<p class="paysum" id="cdPaySum"></p><div class="tl" id="cdPayList"></div></div>'
     +'<div><label for="cdStart">Date d\'entrée dans la DHA</label><input id="cdStart" type="date" value="'+ymd(c.startAt||Date.now())+'"></div>'
     +chk('cdImp','Membre déjà existant (ne compte pas comme nouveau client signé)', c.importe)
+    +'<div><label for="cdSrc">D\'où il vient</label><select id="cdSrc"><option value="">'+esc(c.source?'Automatique':'Automatique : '+srcClient(c))+'</option>'+SOURCES_CLIENT.map(function(x){ return '<option'+(c.source===x?' selected':'')+'>'+esc(x)+'</option>'; }).join('')+'</select></div>'
     +'<details class="section"><summary>Prise en main ('+ONB.filter(function(k){ return (draft.onb||{})[k[0]]; }).length+'/'+ONB.length+')</summary><div class="checks">'+ONB.map(function(k){ return chk('ob_'+k[0], k[1], (draft.onb||{})[k[0]]); }).join('')+'</div></details>'
     +monthsHtml(draft, chk)
     +'</div><div class="dlg-foot"><button type="button" class="btn danger" data-act="del-arm" data-kind="c">Supprimer</button><div class="r"><button type="button" class="btn" data-act="close">Annuler</button><button type="button" class="btn primary" data-act="save-c">Enregistrer</button></div></div>');
@@ -2987,7 +3207,7 @@ function saveClient(){
   if(d.pseudo && PLAT.members.length && !PLAT.members.some(function(m){ return normPseudo(m.pseudo)===normPseudo(d.pseudo); })){ toast('Aucun compte DHA avec le pseudo @'+d.pseudo+'. Choisis-le dans la liste.'); var pf = $('#cdPseudo'); if(pf) pf.focus(); return; }
   var dup = d.pseudo && S.clients.filter(function(x){ return x.id!==d.id && normPseudo(x.pseudo)===normPseudo(d.pseudo); })[0];
   if(dup){ toast('@'+d.pseudo+' est déjà relié à '+(dup.name||'un autre client')+'.'); return; }
-  d.price = Number($('#cdPrice').value)||0; d.startAt = fromYmd($('#cdStart').value); d.importe = !!($('#cdImp')||{}).checked; 
+  d.price = Number($('#cdPrice').value)||0; d.startAt = fromYmd($('#cdStart').value); d.importe = !!($('#cdImp')||{}).checked; if($('#cdSrc')) d.source = $('#cdSrc').value || ''; 
   d.payMulti = $('#cdMulti').checked; d.payN = Number($('#cdN').value)||0;
   d.payments = (draft.payments||[]).slice();
   var pend = Number($('#cdPayAmt').value)||0;
@@ -3113,6 +3333,7 @@ document.addEventListener('click', function(ev){
       break;
     case 'pw-reset': ev.stopPropagation(); var pc = byId(S.clients), pmm = pc && memberOf(pc); if(pmm) DHA.resetPasswordUI(pmm); break;
     case 'stat-det': openStatDet(el.getAttribute('data-v')); break;
+    case 'trk-go': var tg = el.getAttribute('data-v'); if(tg==='copy'){ S.tab = 'clients'; render(); var ct = $('#ctools'); if(ct) ct.open = true; } else { S.tab = 'cand'; CANDF = tg==='leads' ? 'vus' : tg==='ebook' ? 'ebook' : 'nouvelle'; render(); } window.scrollTo(0,0); break;
     case 'xpg-open': openXpGroup([]); break;
     case 'xpm-open': openXpGroup([el.getAttribute('data-v')]); break;
     case 'xpg-q': var k = el.getAttribute('data-k'); XPG.q[k] = Math.max(0, (XPG.q[k]||0)+Number(el.getAttribute('data-d'))); if(!XPG.q[k]) delete XPG.q[k]; paintXpg(); break;
