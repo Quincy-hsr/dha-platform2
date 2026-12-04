@@ -4,9 +4,9 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
 <title>Candidature — Digital Hustler Academy</title>
-<meta name="description" content="Candidate pour rejoindre la Digital Hustler Academy. 3 minutes, 13 questions."/>
+<meta name="description" content="Candidate pour rejoindre la Digital Hustler Academy. 3 minutes, 15 questions."/>
 <meta property="og:title" content="Candidature — Digital Hustler Academy"/>
-<meta property="og:description" content="Tu veux rejoindre la DHA ? Réponds à 13 questions, je regarde ta candidature et je te recontacte personnellement."/>
+<meta property="og:description" content="Tu veux rejoindre la DHA ? Réponds à 15 questions, je regarde ta candidature et je te recontacte personnellement."/>
 <meta property="og:url" content="https://digitalhustleracademy.digital/dha-candidature.html"/>
 <meta property="og:type" content="website"/>
 <meta property="og:image" content="https://digitalhustleracademy.digital/DHA_logo.png"/>
@@ -78,6 +78,8 @@ h2{font-family:'Chakra Petch',sans-serif;font-size:clamp(22px,5.4vw,29px);line-h
 .chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
 .chip{padding:12px 6px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--white);font-family:'Chakra Petch',sans-serif;font-size:13px;letter-spacing:.5px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px}
 .chip b{font-size:20px;font-weight:400;line-height:1}
+.skip{display:block;margin:14px auto 0;padding:10px 14px;border:0;background:none;color:var(--dim);font-family:inherit;font-size:16px;text-decoration:underline;cursor:pointer;min-height:44px}
+.skip:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
 .chip.sel{border-color:var(--cyan);background:rgba(0,212,255,0.09);box-shadow:0 0 0 1px var(--cyan) inset}
 .extra{margin-top:12px;display:none}
 .extra.on{display:block}
@@ -150,8 +152,18 @@ footer{text-align:center;font-family:'Chakra Petch',sans-serif;font-size:11px;le
       <div class="kicker">CANDIDATURE</div>
       <h1>Tu veux rejoindre la <em>Digital Hustler Academy</em> ?</h1>
       <p class="lead">On ne prend pas tout le monde : on cherche des personnes motivées, prêtes à apprendre et à avancer avec un groupe. Réponds honnêtement, il n'y a pas de mauvaise réponse. Je lis chaque candidature moi-même et je te recontacte personnellement.</p>
-      <div class="facts"><span>⏱ 3 MINUTES</span><span>📝 13 QUESTIONS</span><span>🔒 RÉPONSES CONFIDENTIELLES</span></div>
+      <div class="facts"><span>⏱ 3 MINUTES</span><span>📝 15 QUESTIONS</span><span>🔒 RÉPONSES CONFIDENTIELLES</span></div>
       <div class="nav"><button class="btn" data-next>COMMENCER MA CANDIDATURE →</button></div>
+    </section>
+
+    <section class="step" data-id="sexe" data-q data-single>
+      <h2>Tu es…</h2>
+      <p class="sub">&nbsp;</p>
+      <div class="opts">
+        <button class="opt" data-v="Homme"><span class="k">A</span>Un homme</button>
+        <button class="opt" data-v="Femme"><span class="k">B</span>Une femme</button>
+      </div>
+      <div class="nav"><button class="back" data-back aria-label="Question précédente">←</button></div>
     </section>
 
     <!-- 1 -->
@@ -308,6 +320,20 @@ footer{text-align:center;font-family:'Chakra Petch',sans-serif;font-size:11px;le
       <div class="tel-ok" id="tel-ok" aria-live="polite"></div>
       <div class="err" id="e-contact"></div>
       <div class="nav"><button class="back" data-back aria-label="Question précédente">←</button><button class="btn" data-next>SUIVANT →</button></div>
+    </section>
+
+    <section class="step" data-id="reseau" data-q>
+      <h2>Tu es actif sur quel réseau ?</h2>
+      <p class="sub">Facultatif. Choisis ton réseau et laisse ton pseudo, ça m'aide à mieux te connaître.</p>
+      <div class="chips" role="radiogroup" aria-label="Réseau où tu es actif" style="grid-template-columns:repeat(3,1fr)">
+        <button class="chip rchip" role="radio" aria-checked="false" data-r="Snapchat"><b>👻</b>SNAPCHAT</button>
+        <button class="chip rchip" role="radio" aria-checked="false" data-r="Instagram"><b>📸</b>INSTAGRAM</button>
+        <button class="chip rchip" role="radio" aria-checked="false" data-r="TikTok"><b>🎵</b>TIKTOK</button>
+      </div>
+      <input class="field" id="f-reseau" type="text" maxlength="40" placeholder="Choisis d'abord un réseau" disabled autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Ton pseudo">
+      <div class="err" id="e-reseau"></div>
+      <div class="nav"><button class="back" data-back aria-label="Question précédente">←</button><button class="btn" data-next>SUIVANT →</button></div>
+      <button type="button" class="skip" data-skip-reseau>Passer cette étape</button>
     </section>
 
     <!-- 8 -->
@@ -468,6 +494,13 @@ footer{text-align:center;font-family:'Chakra Petch',sans-serif;font-size:11px;le
       }
       R.contact_valeur=val; err('contact'); return true;
     }
+    if(id==='reseau'){
+      var ps=document.getElementById('f-reseau').value.trim().replace(/^@+/,'');
+      if(!R.reseau && !ps){ R.reseau=null; R.reseau_pseudo=null; err('reseau'); return true; }
+      if(!R.reseau){err('reseau','Choisis le réseau, ou appuie sur « Passer cette étape ».');return false;}
+      if(ps.length<2||/\s/.test(ps)){err('reseau','Indique ton pseudo sans espace, ou appuie sur « Passer cette étape ».');return false;}
+      R.reseau_pseudo='@'+ps; err('reseau'); return true;
+    }
     return true;
   }
 
@@ -539,9 +572,22 @@ footer{text-align:center;font-family:'Chakra Petch',sans-serif;font-size:11px;le
     if(t.closest('[data-back]')){if(cur>0)show(cur-1,true);return;}
     if(t.closest('[data-send]')){envoyer();return;}
 
+    var rc=t.closest('.rchip');
+    if(rc){
+      document.querySelectorAll('.rchip').forEach(function(c){c.classList.remove('sel');c.setAttribute('aria-checked','false');});
+      rc.classList.add('sel');rc.setAttribute('aria-checked','true');
+      R.reseau=rc.getAttribute('data-r');
+      var fr=document.getElementById('f-reseau'); fr.disabled=false; fr.placeholder='Ton pseudo '+R.reseau+' (ex. @tonpseudo)'; err('reseau'); fr.focus();
+      return;
+    }
+    if(t.closest('[data-skip-reseau]')){
+      R.reseau=null; R.reseau_pseudo=null; document.getElementById('f-reseau').value=''; err('reseau');
+      document.querySelectorAll('.rchip').forEach(function(c){c.classList.remove('sel');c.setAttribute('aria-checked','false');});
+      show(cur+1); return;
+    }
     var chip=t.closest('.chip');
     if(chip){
-      document.querySelectorAll('.chip').forEach(function(c){c.classList.remove('sel');c.setAttribute('aria-checked','false');});
+      document.querySelectorAll('.chip:not(.rchip)').forEach(function(c){c.classList.remove('sel');c.setAttribute('aria-checked','false');});
       chip.classList.add('sel');chip.setAttribute('aria-checked','true');
       var c=chip.getAttribute('data-c');
       if(R.contact_canal!==c)document.getElementById('f-contact').value='';
@@ -612,9 +658,10 @@ footer{text-align:center;font-family:'Chakra Petch',sans-serif;font-size:11px;le
     var b=document.getElementById('send'); b.disabled=true; b.textContent='ENVOI…';
     R.source_detail=document.getElementById('f-source').value.trim();
     var row={
-      prenom:R.prenom, age:R.age, ville:R.ville, pays:R.pays, situation:R.situation,
+      sexe:R.sexe||null, prenom:R.prenom, age:R.age, ville:R.ville, pays:R.pays, situation:R.situation,
       formations:R.formations, avantages:R.avantages, demarrage:R.demarrage, budget:R.budget, motivation:R.motivation, temps_dispo:R.temps_dispo,
       deplacements:R.deplacements, contact_canal:R.contact_canal, contact_valeur:R.contact_valeur,
+      reseau:R.reseau||null, reseau_pseudo:R.reseau_pseudo||null,
       source:R.source, source_detail:R.source_detail||null, source_lien:SRC||null
     };
     fetch(SUPA+'/rest/v1/candidatures',{method:'POST',headers:{'apikey':KEY,'Authorization':'Bearer '+KEY,'Content-Type':'application/json','Prefer':'return=minimal'},body:JSON.stringify(row)})
@@ -625,8 +672,9 @@ footer{text-align:center;font-family:'Chakra Petch',sans-serif;font-size:11px;le
           fetch(FORMSPREE,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({
             _subject:(chaleur()==='chaud'?'🔥 CHAUD':chaleur()==='tiede'?'🌤️ Tiède':'❄️ Froid')+' — Nouvelle candidature DHA — '+R.prenom+' ('+R.age+' ans)',
             sujet:'Nouvelle candidature DHA',
-            prenom:R.prenom, age:R.age, lieu:R.ville+', '+R.pays, situation:R.situation,
+            sexe:R.sexe||'', prenom:R.prenom, age:R.age, lieu:R.ville+', '+R.pays, situation:R.situation,
             contact:R.contact_canal+' : '+R.contact_valeur,
+            reseau:R.reseau?R.reseau+' : '+R.reseau_pseudo:'(non renseigné)',
             demarrage:R.demarrage, budget:R.budget, motivation:R.motivation, temps_par_jour:R.temps_dispo,
             formations:R.formations, attire_par:R.avantages.join(', '), deplacements:R.deplacements,
             connu_par:R.source+(R.source_detail?' ('+R.source_detail+')':'')+(SRC?' · lien '+SRC:'')

@@ -1696,9 +1696,18 @@ function paintCand(){
   var vide = {nouvelle:'Aucune nouvelle candidature. Tout est traité 🔥', contactee:'Personne en attente de réponse.', call:'Aucun call booké en ce moment.', reflexion:'Personne en réflexion.', launch:'Aucun lancement programmé.', client:'Aucun client venu des candidatures pour l\'instant.', refus:'Aucun refus.', perdu:'Aucun contact perdu 💪'};
   $('#clist').innerHTML = list.length ? tri + list.map(candRow).join('') : '<div class="empty">'+(CAND.list.length?(vide[CANDF]||'Aucune candidature ici.'):'Aucune candidature pour l\'instant.')+'</div>';
 }
+function reseauUrl(c){
+  var u = String(c.reseau_pseudo||'').replace(/^@+/,''); if(!u||!c.reseau) return '';
+  return c.reseau==='Snapchat' ? 'https://www.snapchat.com/add/'+encodeURIComponent(u) : c.reseau==='Instagram' ? 'https://www.instagram.com/'+encodeURIComponent(u) : c.reseau==='TikTok' ? 'https://www.tiktok.com/@'+encodeURIComponent(u) : '';
+}
+function reseauTag(c){
+  var u = reseauUrl(c); if(!u) return '';
+  var ic = {Snapchat:'👻',Instagram:'📸',TikTok:'🎵'}[c.reseau]||'🌐';
+  return ' <a class="badge" style="background:transparent;border:1px solid var(--line);color:inherit;text-decoration:none" href="'+esc(u)+'" target="_blank" rel="noopener" title="Voir son profil '+esc(c.reseau)+'">'+ic+' '+esc(c.reseau_pseudo)+'</a>';
+}
 function candRow(c){
   var l = candLink(c), et = candEtape(c), p = candProspect(c);
-  var head = '<div style="flex:1;min-width:160px"><button type="button" class="p-handle" data-act="cand-det" data-id="'+esc(c.id)+'">'+esc(c.prenom||'?')+(c.age?' · '+c.age+' ans':'')+(c.ville?' · '+esc(c.ville):'')+'</button>'+(c.created_at&&et==='nouvelle'&&Date.now()-new Date(c.created_at).getTime()<48*3600000?' <span class="badge cnew">NOUVEAU</span>':'')+(c.created_at?' <span class="sub" style="font-size:13px">· reçue le '+esc(candWhen(c))+'</span>':'')
+  var head = '<div style="flex:1;min-width:160px"><button type="button" class="p-handle" data-act="cand-det" data-id="'+esc(c.id)+'">'+esc(c.prenom||'?')+(c.sexe?' '+(c.sexe==='Femme'?'♀':'♂'):'')+(c.age?' · '+c.age+' ans':'')+(c.ville?' · '+esc(c.ville):'')+'</button>'+reseauTag(c)+(c.created_at&&et==='nouvelle'&&Date.now()-new Date(c.created_at).getTime()<48*3600000?' <span class="badge cnew">NOUVEAU</span>':'')+(c.created_at?' <span class="sub" style="font-size:13px">· reçue le '+esc(candWhen(c))+'</span>':'')
     +(c.chaleur?' <span class="badge" style="color:'+CHAL[c.chaleur][1]+';border:1px solid currentColor;background:transparent" title="'+c.score+'/80">'+CHAL[c.chaleur][0]+'</span>':'')+(c.pret_payer?' <span class="badge ok">💰 Prêt à payer</span>':'')
     +(p&&et!=='contactee'&&et!=='nouvelle'?' <span class="pr-st st-'+prospectEtat(p)[1]+'">'+esc(prospectEtat(p)[0])+'</span>':'')
     +(et==='refus'&&c.objection?' <span class="badge" style="background:transparent;border:1px solid var(--line)">Objection : '+esc(c.objection)+'</span>':'')
@@ -1827,13 +1836,13 @@ function openCand(id){
   var c = CAND.list.filter(function(x){ return String(x.id)===String(id); })[0]; if(!c) return;
   var l = candLink(c), pr = candProspect(c);
   CAND.open = c.id;
-  var rows = [['Âge',c.age?c.age+' ans':''],['Ville',[c.ville,c.pays].filter(Boolean).join(', ')],['Contact',(c.contact_canal||'')+' · '+(c.contact_valeur||'')],['Candidature reçue le',candWhen(c)],['Note',c.chaleur?(CHAL[c.chaleur][0]+' · '+c.score+'/80'+(c.pret_payer?' · 💰 prêt à payer':'')):''],['Commencer',c.demarrage],['Budget',c.budget],['Pourquoi maintenant',c.motivation],['Temps par jour',c.temps_dispo],['Situation',c.situation],['Business en ligne',c.business_en_ligne],['Formations',c.formations],['Ce qui l\'attire',(c.avantages||[]).join(', ')],['Seul ou en équipe',c.seul_equipe],['Prêt à investir',c.investir],['Déplacements',c.deplacements],['Connu par',(c.source||'')+(c.source_detail?' ('+c.source_detail+')':'')+(c.source_lien?' · lien '+c.source_lien:'')]].filter(function(r){ return r[1]; });
+  var rows = [['Sexe',c.sexe||''],['Âge',c.age?c.age+' ans':''],['Ville',[c.ville,c.pays].filter(Boolean).join(', ')],['Contact',(c.contact_canal||'')+' · '+(c.contact_valeur||'')],['Réseau',c.reseau?c.reseau+' · '+(c.reseau_pseudo||''):''],['Candidature reçue le',candWhen(c)],['Note',c.chaleur?(CHAL[c.chaleur][0]+' · '+c.score+'/80'+(c.pret_payer?' · 💰 prêt à payer':'')):''],['Commencer',c.demarrage],['Budget',c.budget],['Pourquoi maintenant',c.motivation],['Temps par jour',c.temps_dispo],['Situation',c.situation],['Business en ligne',c.business_en_ligne],['Formations',c.formations],['Ce qui l\'attire',(c.avantages||[]).join(', ')],['Seul ou en équipe',c.seul_equipe],['Prêt à investir',c.investir],['Déplacements',c.deplacements],['Connu par',(c.source||'')+(c.source_detail?' ('+c.source_detail+')':'')+(c.source_lien?' · lien '+c.source_lien:'')]].filter(function(r){ return r[1]; });
   openDlg('<div class="dlg-body"><h2 id="dlgTitle">'+esc(c.prenom||'Candidature')+'</h2>'
     +(l?'<div class="cmsg"><label for="cmMsg">💬 Message à envoyer sur '+esc(c.contact_canal)+'</label><textarea id="cmMsg" rows="5">'+esc(candMsg(c))+'</textarea>'
       +'<div class="qk-row" style="flex-wrap:wrap"><button type="button" class="btn primary" data-act="cand-write" data-id="'+esc(c.id)+'" style="flex:1">Envoyer sur '+esc(c.contact_canal)+'</button>'
       +((c.statut||'nouvelle')!=='contactee'?'<button type="button" class="btn" data-act="cand-sent" data-id="'+esc(c.id)+'">✓ C\'est envoyé</button>':'')+'</div>'
       +'<button type="button" class="iconbtn" data-act="cand-tpl" style="justify-self:start">Garder ce texte comme message par défaut</button></div>':'')
-    +'<dl class="pinfo">'+rows.map(function(r){ return '<dt>'+r[0]+'</dt><dd>'+esc(r[1])+'</dd>'; }).join('')+'</dl>'
+    +'<dl class="pinfo">'+rows.filter(function(r){ return r[1]!=='' && r[1]!=null; }).map(function(r){ return '<dt>'+r[0]+'</dt><dd>'+esc(r[1])+'</dd>'; }).join('')+'</dl>'
     +(function(){ var et = candEtape(c), lab = (CAND_ETAPES.filter(function(x){ return x[0]===et; })[0]||[0,''])[1];
         return '<div><label>Où il en est</label><p style="margin:2px 0 8px"><b>'+esc(lab)+'</b>'+(c.objection&&(et==='refus'||et==='perdu')?' · '+(et==='perdu'?'raison':'objection')+' : '+esc(c.objection):'')+'</p><div class="qk-row" style="flex-wrap:wrap;gap:8px">'
           + (et==='nouvelle' ? '<button type="button" class="btn small" data-act="cand-st" data-id="'+esc(c.id)+'" data-v="contactee">✅ Contacté</button>' : '')
