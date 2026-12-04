@@ -388,6 +388,16 @@ input[type=range]{padding:0;border:0;accent-color:var(--gain)}
 .tools .card{border:0;padding:0;background:transparent;box-shadow:none}
 .cmsg{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
 .cmsg textarea{font-size:14.5px;line-height:1.45}
+.jr-say{display:flex;gap:8px;margin:12px 0}
+.jr-say textarea{flex:1;min-width:0;font-size:15px;resize:none}
+.jr-say .btn{align-self:stretch;padding:0 18px}
+.jr-grid{display:grid;gap:6px}
+.jr-row{display:flex;align-items:center;gap:10px;padding:6px 8px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.jr-ic{font-size:20px;width:26px;text-align:center}.jr-l{flex:1;font-weight:600}
+.jr-v{min-width:42px;text-align:center;font-size:19px}
+.jr-b{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:20px;font-weight:700;cursor:pointer}
+.jr-b.plus{background:var(--ink);color:var(--on-ink);border-color:var(--ink);font-size:16px}
+.qk-wide{width:100%;margin-bottom:10px}
 .trk-steps{display:grid;gap:0}
 .trk-step{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
 .trk-ic{font-size:20px;width:26px;text-align:center}
@@ -518,7 +528,7 @@ var CLIENT_STATUS = [['actif','Actif'],['pause','En pause'],['termine','Terminé
 /* ---------- état ---------- */
 var S = {
   mode:'loading', tab:'home', period:'month', goalPer:'week', statPer:'month', objectif:null,
-  prospects:[], content:[], clients:[], dmlogs:[],
+  prospects:[], content:[], clients:[], dmlogs:[], journal:[],
   targets:Object.assign({}, DEFAULT_TARGETS), goals:Object.assign({}, DEFAULT_GOALS), weekOffset:0,
   filter:'all', q:'', limit:60, expandedSteps:{},
   pf:{act:[], stage:[], rev:[], src:[]}, sort:'recent', funnelView:null, pfOpen:(window.innerWidth>860),
@@ -538,7 +548,7 @@ try{ if(location.hash) history.replaceState(null, '', location.pathname + locati
   });
 })();
 var dbh = null, sampleFn = null, dlNs = null, aiCtl = null, skeletonTab = null, raf = 0;
-var local = {prospects:{}, content:{}, clients:{}, dmlogs:{}, settings:{}};
+var local = {prospects:{}, content:{}, clients:{}, dmlogs:{}, journal:{}, settings:{}};
 var LS = 'cerveau-v1', LSQ = 'cerveau-qa';
 
 try{ var q0 = JSON.parse(localStorage.getItem(LSQ)||'null'); if(q0) S.qa = Object.assign(S.qa, q0); }catch(e){}
@@ -549,7 +559,7 @@ function savePf(){ try{ localStorage.setItem('cerveau-pf', JSON.stringify({pf:S.
 function toList(map){ return Object.keys(map).map(function(id){ return Object.assign({}, map[id], {id:id}); }); }
 function persistLocal(){ try{ localStorage.setItem(LS, JSON.stringify(local)); }catch(e){} }
 function rebuildLocal(){
-  local.dmlogs = local.dmlogs || {}; S.dmlogs = toList(local.dmlogs);
+  local.dmlogs = local.dmlogs || {}; S.dmlogs = toList(local.dmlogs); local.journal = local.journal || {}; S.journal = toList(local.journal);
   S.prospects = toList(local.prospects); S.content = toList(local.content); S.clients = toList(local.clients);
   S.targets = Object.assign({}, DEFAULT_TARGETS, local.settings.targets||{});
   S.goals = Object.assign({}, DEFAULT_GOALS, local.settings.goals||{});
@@ -709,7 +719,7 @@ function autoLinkClients(){
 
 function connectCloud(db){
   S.mode = 'cloud'; dbh = db;
-  ['prospects','content','clients','dmlogs'].forEach(function(name){
+  ['prospects','content','clients','dmlogs','journal'].forEach(function(name){
     db.collection(name).onSnapshot(function(snap){
       S[name] = snap.docs.map(function(d){ return Object.assign({}, d.data(), {id:d.id}); });
       S.error = ''; schedule();
@@ -1159,12 +1169,14 @@ function objValeur(o){
 }
 function skelHome(){
   return '<div class="stack"><div class="hello"><h2>Salut Quincy 👋</h2><p id="hdate"></p></div>'
+    +'<section class="card" id="hjour" aria-label="Ma journée"></section>'
     +'<section class="card objcard" id="hobj" data-act="tab" data-tab="objectifs" aria-label="Objectif du moment"></section>'
     +'<div class="ktiles" id="htiles"></div>'
     +'<button type="button" class="btn statsbtn" data-act="tab" data-tab="stats">📊 Voir mes stats →</button></div>';
 }
 function paintHome(){
   if(!$('#hobj')) return;
+  paintJour($('#hjour'));
   $('#hdate').textContent = new Date().toLocaleDateString('fr-FR',{weekday:'long', day:'numeric', month:'long'});
   var o = S.objectif || objDefaut(), v = objValeur(o), c = Math.max(1, Number(o.cible)||1), pc = Math.round(v/c*100);
   var fin = ymdToTs(o.fin, true), reste = Math.ceil((fin-Date.now())/DAY), m = 'Du '+dShort(ymdToTs(o.debut))+' au '+dShort(fin)+' · ';
@@ -1184,7 +1196,7 @@ function paintHome(){
   var nouv = CAND.list.filter(function(c){ return (c.statut||'nouvelle')==='nouvelle'; }).length;
   var tile = function(tab, ic, lbl, val, sub){ return '<button type="button" class="ktile" data-act="tab" data-tab="'+tab+'"><span class="ki" aria-hidden="true">'+ic+'</span><span class="kl">'+lbl+'</span><span class="kv">'+val+'</span><span class="ks">'+sub+'</span></button>'; };
   var m0 = new Date(); m0.setDate(1); m0.setHours(0,0,0,0);
-  var callsMois = S.prospects.filter(function(p){ return p.heldAt && p.heldAt>=m0.getTime(); }).length;
+  var callsMois = S.prospects.filter(function(p){ return p.heldAt && p.heldAt>=m0.getTime(); }).length + jSum(m0.getTime(), Date.now()+DAY, 'fait');
   var callsTot = S.prospects.filter(function(p){ return p.heldAt; }).length;
   var aFaire = S.prospects.filter(function(p){ return p.status==='call'; });
   var dernier = S.prospects.filter(function(p){ return p.heldAt; }).sort(function(a,b){ return b.heldAt-a.heldAt; })[0];
@@ -2106,7 +2118,7 @@ function paintStats(){
     + tile('🎓','Clients signés',fmtN(cls.length), Object.keys(offres).map(function(o){ return offres[o]+' × '+esc(o); }).join(' · ')||'&nbsp;', 'clients')
     + tile('💶',"Chiffre d'affaires",eur(ca),'encaissé · '+eur(signe)+' signés', 'ca');
   var dm = sumLogs(S.dmlogs.filter(function(l){ return inr(l.date); }));
-  var calls = S.prospects.filter(function(p){ return inr(p.heldAt); }).length;
+  var calls = S.prospects.filter(function(p){ return inr(p.heldAt); }).length + jSum(a, b, 'fait');
   var cn = CAND.list.filter(function(c){ return inr(new Date(c.created_at).getTime()); }).length;
   $('#skpi2').innerHTML = tile('','DM envoyés',fmtN(dm),null,'dm') + tile('','Calls faits',fmtN(calls),null,'calls') + tile('','Candidatures',CAND.ok?fmtN(cn):'—',null,'cand');
   paintTracker(a, b);
@@ -2181,7 +2193,7 @@ function trkMetrics(a, b, srv){
     vues:(Number(srv.vues_ig)||0)+(Number(srv.vues_tt)||0), visiteurs:Number(srv.visiteurs)||0, play:Number(srv.play)||0,
     leads:Number(srv.leads)||0, cand:Number(srv.cand)||0,
     dm:sumLogs(S.dmlogs.filter(function(l){ return inr(l.date); })),
-    calls:S.prospects.filter(function(p){ return inr(p.heldAt); }).length,
+    calls:S.prospects.filter(function(p){ return inr(p.heldAt); }).length + jSum(a, b, 'fait'),
     clients:cls.length, signe:cls.reduce(function(t,c){ return t+(Number(c.price)||0); },0),
     ca:encaisse(a, b)
   };
@@ -2364,8 +2376,9 @@ function openStatDet(k){
       + logs.map(function(l){ return detRow(esc(fmtN(l.count)+' DM · '+(l.platform||'')), esc(dShort(l.date)+(l.source?' · '+l.source:'')+(l.variant&&l.variant!=='Sans script'?' · '+l.variant:'')), '', '', ''); }).join('') : '<p class="note">Aucun DM noté sur cette période.</p>';
   }else if(k==='calls'){
     var ps = S.prospects.filter(function(p){ return inr(p.heldAt); }).sort(function(x,y){ return (y.heldAt||0)-(x.heldAt||0); });
-    titre = '📞 Calls faits'; tot = ps.length+' call'+(ps.length>1?'s':'');
-    h = ps.length ? ps.map(function(p){ return detRow((p.prenom?esc(p.prenom)+' · ':'')+'@'+esc(p.handle), esc(dShort(p.heldAt)+' · '+(p.platform||'')+(p.source?' · '+p.source:'')), esc(STAGE_LABEL[p.status]||''), 'details-p', p.id); }).join('') : '<p class="note">Aucun call fait sur cette période.</p>';
+    var jf = jSum(a, b, 'fait'); titre = '📞 Calls faits'; tot = (ps.length+jf)+' call'+((ps.length+jf)>1?'s':'');
+    if(jf) h = '<p class="note" style="margin:6px 0 0">Dont '+jf+' noté'+(jf>1?'s':'')+' dans « Ma journée » sans pseudo.</p>';
+    h += ps.length ? ps.map(function(p){ return detRow((p.prenom?esc(p.prenom)+' · ':'')+'@'+esc(p.handle), esc(dShort(p.heldAt)+' · '+(p.platform||'')+(p.source?' · '+p.source:'')), esc(STAGE_LABEL[p.status]||''), 'details-p', p.id); }).join('') : '<p class="note">Aucun call fait sur cette période.</p>';
   }else if(k==='cand'){
     var cs = CAND.list.filter(function(c){ return inr(new Date(c.created_at).getTime()); });
     titre = '📝 Candidatures'; tot = cs.length+' candidature'+(cs.length>1?'s':'');
@@ -3333,6 +3346,13 @@ document.addEventListener('click', function(ev){
       break;
     case 'pw-reset': ev.stopPropagation(); var pc = byId(S.clients), pmm = pc && memberOf(pc); if(pmm) DHA.resetPasswordUI(pmm); break;
     case 'stat-det': openStatDet(el.getAttribute('data-v')); break;
+    case 'jr-jour': JR.jour = Number(el.getAttribute('data-v')); var tj = $('#jrTxt'); if(tj) JR.txt = tj.value; if(tj) tj.blur(); paintJour($('#hjour')); break;
+    case 'jr-pm': var jk = el.getAttribute('data-k'), jd = Number(el.getAttribute('data-d'));
+      if(jd<0 && jk!=='dm' && jSum(jrDay(JR.jour), jrDay(JR.jour)+DAY, jk)<=0){ toast('Ceux-là viennent de tes prospects : change leur étape dans Prospects.'); break; }
+      safe(jrAdd(jk, jd, JR.jour)).then(function(){ schedule(); }).catch(function(){}); paintJour($('#hjour')); break;
+    case 'jr-say': jrPreview(); break;
+    case 'jr-go': closeDlg(); S.tab = 'home'; render(); window.scrollTo(0,0); setTimeout(function(){ var t = $('#jrTxt'); if(t) t.focus(); }, 60); break;
+    case 'jr-ok': jrApply(); break;
     case 'trk-go': var tg = el.getAttribute('data-v'); if(tg==='copy'){ S.tab = 'clients'; render(); var ct = $('#ctools'); if(ct) ct.open = true; } else { S.tab = 'cand'; CANDF = tg==='leads' ? 'vus' : tg==='ebook' ? 'ebook' : 'nouvelle'; render(); } window.scrollTo(0,0); break;
     case 'xpg-open': openXpGroup([]); break;
     case 'xpm-open': openXpGroup([el.getAttribute('data-v')]); break;
@@ -3479,6 +3499,7 @@ document.addEventListener('change', function(ev){
 });
 document.addEventListener('input', function(ev){
   if(ev.target && ev.target.id==='pq'){ S.q = ev.target.value; S.limit = 60; paintProspects(); }
+  if(ev.target && ev.target.id==='jrTxt'){ JR.txt = ev.target.value; }
   if(ev.target && ev.target.id==='mq'){ S.mq = ev.target.value; paintClients(); }
   if(ev.target && ev.target.id==='xpgS'){ XPG.s = ev.target.value; paintXpg(); }
   if(ev.target && ev.target.id==='aiQ'){ /* rien */ }
@@ -3488,6 +3509,129 @@ document.addEventListener('keydown', function(ev){
   if(ev.key==='Enter' && ev.target && ev.target.id==='cdPayAmt'){ ev.preventDefault(); var pb = $('[data-act="add-pay"]'); if(pb) pb.click(); }
   if(ev.key==='Enter' && ev.target && ev.target.id==='cdNote'){ ev.preventDefault(); var b = $('[data-act="add-checkin"]'); if(b) b.click(); }
 });
+
+/* ---------- Ma journée : une phrase ou des boutons, et tout est rangé ---------- */
+var JR_KEYS = [
+  ['dm','📨','Démarchés','DM envoyés'],
+  ['rep','💬','Réponses','prospects qui ont répondu'],
+  ['book','📅','Calls bookés',''],
+  ['fait','📞','Calls faits',''],
+  ['cli','🎓','Clients signés','']
+];
+var JR = {jour:0, txt:''};
+function jrDay(off){ var d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()+(off||0)); return d.getTime(); }
+function jrDoc(t){ return S.journal.filter(function(j){ return j.id==='j'+ymd(t); })[0] || {id:'j'+ymd(t), date:t}; }
+function jSum(a, b, k){ return S.journal.reduce(function(t,j){ var d = Number(j.date)||0; return d>=a && d<b ? t+(Number(j[k])||0) : t; },0); }
+function jrCount(k, a, b){
+  var inr = function(t){ t = Number(t)||0; return t>=a && t<b; };
+  if(k==='dm') return sumLogs(S.dmlogs.filter(function(l){ return inr(l.date); }));
+  var f = {rep:'repliedAt', book:'callAt', fait:'heldAt', cli:'wonAt'}[k];
+  return S.prospects.filter(function(p){ return inr(p[f]); }).length + jSum(a, b, k);
+}
+function paintJour(box){
+  if(!box) return;
+  var a = jrDay(JR.jour), b = a + DAY;
+  var foc = document.activeElement && document.activeElement.id==='jrTxt';
+  if(!foc) box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">📝 Ma journée</h2><div class="seg" role="group" aria-label="Jour"><button type="button" data-act="jr-jour" data-v="0" aria-pressed="'+(JR.jour===0)+'">Aujourd\'hui</button><button type="button" data-act="jr-jour" data-v="-1" aria-pressed="'+(JR.jour===-1)+'">Hier</button></div></div>'
+    + '<div class="jr-say"><textarea id="jrTxt" rows="2" placeholder="Dis-moi ta journée, ex : 40 DM insta, 6 réponses, call fait avec @lucas, closé @ines">'+esc(JR.txt)+'</textarea><button type="button" class="btn primary" data-act="jr-say">OK</button></div>'
+    + '<div class="jr-grid" id="jrGrid"></div>';
+  $('#jrGrid').innerHTML = JR_KEYS.map(function(k){
+    var v = jrCount(k[0], a, b), step = k[0]==='dm' ? 5 : 1;
+    return '<div class="jr-row"><span class="jr-ic">'+k[1]+'</span><span class="jr-l">'+k[2]+'</span><button type="button" class="jr-b" data-act="jr-pm" data-k="'+k[0]+'" data-d="-'+step+'" aria-label="Retirer '+step+'">−</button><b class="jr-v">'+fmtN(v)+'</b><button type="button" class="jr-b plus" data-act="jr-pm" data-k="'+k[0]+'" data-d="'+step+'" aria-label="Ajouter '+step+'">+'+(step>1?step:'')+'</button></div>';
+  }).join('');
+}
+function jrAdd(k, d, off){
+  var t = jrDay(off), noon = t + DAY/2;
+  if(k==='dm'){
+    if(d>0){ var src = DM_SOURCES.indexOf(S.qa.source)>=0 ? S.qa.source : DM_SOURCES[1], pl = PLATFORMS.indexOf(S.qa.platform)>=0 ? S.qa.platform : 'Instagram';
+      var o = {id:uid(), count:d, platform:(JR.plat||pl), source:src, variant:'Sans script', date:(off ? noon : Date.now())};
+      S.dmlogs = S.dmlogs.concat([o]); return put('dmlogs', o); }
+    var logs = S.dmlogs.filter(function(l){ return (l.date||0)>=t && (l.date||0)<t+DAY; }).sort(function(x,y){ return (y.date||0)-(x.date||0); });
+    var l0 = logs[0]; if(!l0) return Promise.resolve();
+    var nc = (Number(l0.count)||0) + d;
+    if(nc<=0){ S.dmlogs = S.dmlogs.filter(function(x){ return x.id!==l0.id; }); return del('dmlogs', l0.id); }
+    var l1 = Object.assign({}, l0, {count:nc}); S.dmlogs = S.dmlogs.map(function(x){ return x.id===l0.id ? l1 : x; }); return put('dmlogs', l1);
+  }
+  var j = Object.assign({}, jrDoc(t)); j[k] = Math.max(0, (Number(j[k])||0) + d); j.date = t;
+  S.journal = S.journal.filter(function(x){ return x.id!==j.id; }).concat([j]);
+  return put('journal', j);
+}
+// Lecture de la phrase
+var JR_NUM = {un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,neuf:9,dix:10,onze:11,douze:12,quinze:15,vingt:20,trente:30,quarante:40,cinquante:50,soixante:60,cent:100};
+function jrParse(txt){
+  var raw = String(txt||''), low = raw.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+  var out = {jour: /\bhier\b/.test(low) ? -1 : (/aujourd/.test(low) ? 0 : JR.jour), plat:null, items:[]};
+  if(/tiktok|tik tok|\btt\b/.test(low)) out.plat = 'TikTok'; else if(/insta|\big\b/.test(low)) out.plat = 'Instagram';
+  var nums = Object.keys(JR_NUM).join('|');
+  var segs = raw.split(new RegExp('[,;\\n!]+|\\.(?=\\s|$)|\\s+(?:et|puis|\\+)\\s+(?=\\d|(?:'+nums+')\\b)', 'i'));
+  segs.forEach(function(sg){
+    var l = sg.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+    var handles = (sg.match(/@[\w.]+/g)||[]).map(function(h){ return h.slice(1).replace(/\.+$/,''); });
+    var k = null;
+    if(/\b(client|clos|signe|vendu|vente|paye|encaisse)/.test(l)) k = 'cli';
+    else if(/\b(call|appel|visio|rdv|rendez)/.test(l)) k = /(booke|cale|prevu|programme|reserve|fixe|pris rdv|rdv pris|a venir)/.test(l) ? 'book' : 'fait';
+    else if(/\b(repon|repondu|rep\b)/.test(l)) k = 'rep';
+    else if(/\b(dm|message|msg|demarch|prospect|contact|aborde|ecrit|envoye)/.test(l)) k = 'dm';
+    if(!k) return;
+    var m = l.replace(/@[\w.]+/g,' ').match(new RegExp('(\\d+)|\\b('+nums+')\\b'));
+    var n = m ? (m[1] ? parseInt(m[1],10) : JR_NUM[m[2]]) : null;
+    if(k==='dm' && /\b(call|appel)/.test(l)) n = null;
+    if(n==null) n = handles.length || (k==='dm' ? 0 : 1);
+    if(n<=0 && !handles.length) return;
+    out.items.push({k:k, n:Math.max(n, handles.length), handles:handles});
+  });
+  return out;
+}
+function jrLbl(k, n){ var x = {rep:['réponse','réponses'], book:['call booké','calls bookés'], fait:['call fait','calls faits'], cli:['client signé','clients signés']}[k]; return x ? x[n>1?1:0] : ''; }
+function jrFind(h){
+  var k = normPseudo(h), kn = normName(h);
+  return S.prospects.filter(function(p){ return normPseudo(p.handle)===k; })[0] || S.prospects.filter(function(p){ return normName(p.handle)===kn || (p.prenom && normName(p.prenom)===kn); })[0] || null;
+}
+var JR_STAGE = {rep:'reponse', book:'call', fait:'held', cli:'close'};
+function jrPreview(){
+  var t = $('#jrTxt'); JR.txt = t ? t.value : JR.txt;
+  var r = jrParse(JR.txt);
+  if(!r.items.length){ toast('Je n\'ai rien compris : écris par ex. « 30 DM, 2 calls faits »'); return; }
+  JR.pending = r;
+  var lbl = {}; JR_KEYS.forEach(function(k){ lbl[k[0]] = k; });
+  var lines = r.items.map(function(it){
+    var L = lbl[it.k], noms = it.handles.map(function(h){ var p = jrFind(h); return '@'+esc(h)+(p?' <span class="sub">('+esc(STAGE_LABEL[p.status]||'')+' → '+esc(STAGE_LABEL[JR_STAGE[it.k]])+')</span>':' <span class="sub">(nouveau prospect)</span>'); });
+    var extra = it.n - it.handles.length;
+    return '<div class="qk-item"><span style="font-size:20px">'+L[1]+'</span><div style="flex:1"><b>'+(it.k==='dm'?'+'+fmtN(it.n)+' DM'+(r.plat?' '+r.plat:''):'+'+it.n+' '+jrLbl(it.k, it.n))+'</b>'+(noms.length?'<small>'+noms.join(', ')+'</small>':'')+(extra>0&&it.handles.length?'<small>+ '+extra+' sans nom</small>':'')+'</div></div>';
+  }).join('');
+  openDlg('<div class="dlg-body"><h2 id="dlgTitle">'+(r.jour===-1?'Hier':'Aujourd\'hui')+', j\'enregistre :</h2><div class="qk-list">'+lines+'</div><p class="note" style="margin:0">Mets un @ devant les pseudos pour que je fasse avancer les bons prospects.</p></div>'
+    +'<div class="dlg-foot"><button type="button" class="btn" data-act="close">Corriger</button><div class="r"><button type="button" class="btn primary" data-act="jr-ok">✓ C\'est bon</button></div></div>');
+}
+function jrApply(){
+  var r = JR.pending; if(!r) return; JR.pending = null;
+  var off = r.jour, ts = off ? jrDay(off) + DAY/2 : Date.now(), jobs = [], aOuvrir = null, done = [];
+  if(r.plat) JR.plat = r.plat;
+  r.items.forEach(function(it){
+    if(it.k==='dm'){ jobs.push(jrAdd('dm', it.n, off)); done.push('+'+it.n+' DM'); return; }
+    var sans = it.n - it.handles.length;
+    it.handles.forEach(function(h){
+      var p = jrFind(h), stg = JR_STAGE[it.k], neuf = !p;
+      if(!p){
+        p = {id:uid(), handle:h, platform:(r.plat||JR.plat||'Instagram'), source:S.qa.source||DM_SOURCES[1], variant:'Sans script', status:'dm', dmAt:ts, repliedAt:null, callAt:null, heldAt:null, wonAt:null, lostAt:null, lostStage:null, lostReason:'', notes:'', objectif:'', clientId:null, revenu:null, prenom:'', ville:'', situation:''};
+        S.prospects = S.prospects.concat([p]);
+      }
+      if(stg==='close'){ if(!aOuvrir){ aOuvrir = p; if(neuf) jobs.push(put('prospects', p)); } else jobs.push(put('prospects', setStage(p,'close'))); return; }
+      var n = setStage(p, stg);
+      ['repliedAt','callAt','heldAt'].forEach(function(f){ if(!p[f] && n[f]) n[f] = ts; });
+      if(!n.dmAt) n.dmAt = ts;
+      jobs.push(put('prospects', n));
+    });
+    if(sans>0) jobs.push(jrAdd(it.k, sans, off));
+    done.push('+'+it.n+' '+jrLbl(it.k, it.n));
+  });
+  JR.txt = ''; var t = $('#jrTxt'); if(t) t.value = '';
+  closeDlg();
+  Promise.all(jobs).then(function(){
+    toast('✓ '+done.join(' · '));
+    if(aOuvrir){ if(!S.prospects.some(function(x){ return x.id===aOuvrir.id; })) S.prospects = S.prospects.concat([aOuvrir]); changeStage(aOuvrir.id, 'close'); }
+    schedule();
+  }).catch(function(e){ toast(errCopy(e)); });
+}
 
 /* ---------- saisie rapide (bouton ＋) ---------- */
 var QK = {v:'menu', plat:null, fmt:'Reel', cplat:'Instagram', q:''};
@@ -3503,7 +3647,7 @@ function paintQuick(){
   if(QK.v==='menu'){
     var nRel = S.prospects.filter(function(p){ return needsFollowUp(p) || prospectDue(p); }).length, nDeb = qkDebtors().length;
     var tile = function(v, ic, t, s){ return '<button type="button" class="qk-tile" data-act="q" data-v="'+v+'"><span class="qk-ic">'+ic+'</span><b>'+t+'</b><small>'+s+'</small></button>'; };
-    h = '<h2 id="dlgTitle">⚡ Saisie rapide</h2><div class="qk-grid">'
+    h = '<h2 id="dlgTitle">⚡ Saisie rapide</h2><button type="button" class="qk-tile qk-wide" data-act="jr-go"><span class="qk-ic">📝</span><b>Ma journée</b><small>Écris « 40 DM, 2 calls faits avec @lucas » et c\'est rangé</small></button><div class="qk-grid">'
       + tile('dm','📨','DM envoyés',"Aujourd'hui : "+fmtN(qkDmToday()))
       + tile('pros','💬','Nouveau prospect','Juste son pseudo')
       + tile('adv','➡️','Faire avancer',qkActive().length+' en cours')
@@ -3598,6 +3742,7 @@ document.addEventListener('keydown', function(ev){
   if(ev.key!=='Enter' || !ev.target) return;
   var id = ev.target.id;
   if(id==='qkN'){ ev.preventDefault(); quickDm(ev.target.value); }
+  if(id==='jrTxt' && !ev.shiftKey){ ev.preventDefault(); jrPreview(); }
   if(id==='qkH'){ ev.preventDefault(); quickProspect(); }
   if(id==='qkHook'){ ev.preventDefault(); quickContent(); }
 });
