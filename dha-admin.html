@@ -303,7 +303,7 @@ function corps(m,c){
     :'<span class="mu">Aucun RIB enregistré</span>')+'</div>';
 
   if(!demo(m)){
-    var PK=[['copy','📡 Copy trading seul (30 €/mois)'],['180','📘 Essentiel (180 €)'],['500','👥 Accompagnement en groupe (500 €)'],['750','👑 Accompagnement 1:1 (750 €)']];
+    var PK=[['copy','📡 Copy trading seul (50 € puis 30 €/mois)'],['180','📘 Essentiel (180 €)'],['500','👥 Accompagnement en groupe (500 €)'],['750','👑 Accompagnement 1:1 (750 €)']];
     h+='<h4>📦 Offre</h4><div class="row" style="flex-wrap:wrap;gap:8px;align-items:center"><select id="pk-'+id+'" aria-label="Offre de @'+esc(m.pseudo)+'" style="padding:9px 10px;border-radius:10px;background:#0a1226;color:#E8F4FF;border:1px solid rgba(0,212,255,0.3)">'
       +PK.map(function(p){return '<option value="'+p[0]+'"'+(String(m.pack)===p[0]?' selected':'')+'>'+p[1]+'</option>';}).join('')
       +(['copy','180','500','750'].indexOf(String(m.pack))<0?'<option value="" selected>'+esc(m.pack?('Ancien forfait ('+m.pack+')'):'Aucune')+'</option>':'')

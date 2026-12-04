@@ -45,7 +45,7 @@ p b{color:var(--white);}
   </div>
 </div>
 <script>
-var PACKS={copy:'Copy trading seul · 30 €/mois','180':'Essentiel · 180 €','500':'Accompagnement en groupe · 500 €','750':'Accompagnement 1:1 · 750 €'};
+var PACKS={copy:'Copy trading seul · 50 € puis 30 €/mois','180':'Essentiel · 180 €','500':'Accompagnement en groupe · 500 €','750':'Accompagnement 1:1 · 750 €'};
 var m=null; try{ m=JSON.parse(localStorage.getItem('dha_member')||'null'); }catch(e){}
 if(!m){ location.replace('dha-connexion.html'); }
 function afficher(x){ document.getElementById('at-nom').textContent=x.prenom||x.pseudo||''; document.getElementById('at-pack').textContent=PACKS[x.pack]||'Offre à confirmer'; }

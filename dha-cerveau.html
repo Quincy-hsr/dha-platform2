@@ -1302,7 +1302,7 @@ function saveCopyCfg(){
 
 /* ---------- nouveaux inscrits : offre à confirmer (le membre choisit son offre lui-même à l'inscription) ---------- */
 var AV = {list:[], ok:false};
-var AV_PACK = {copy:'Copy trading seul · 30 €/mois','180':'Essentiel · 180 €','500':'Groupe · 500 €','750':'1:1 · 750 €'};
+var AV_PACK = {copy:'Copy trading seul · 50 € puis 30 €/mois','180':'Essentiel · 180 €','500':'Groupe · 500 €','750':'1:1 · 750 €'};
 function loadAV(){
   if(!DHA.adminKey()) return Promise.resolve();
   return DHA.admin('dha_admin_a_valider').then(function(d){ if(Array.isArray(d)){ AV.list = d; AV.ok = true; paintAV(); var dl=$('#avList'); if(dl) dl.innerHTML = avRows(); } }).catch(function(){});
@@ -1390,7 +1390,7 @@ function openCpPreuve(m){
   DHA.admin('dha_admin_copy_preuve',{p_id:m.preuve_id}).then(function(p){ var b=$('#cpImg'); if(!b) return; b.innerHTML = p&&p.image ? '<img src="'+p.image+'" alt="Preuve envoyée par @'+esc(m.pseudo)+'" style="width:100%;border-radius:10px;border:1px solid var(--line)"><p class="sub" style="font-size:12px;margin-top:6px">Envoyée le '+esc(new Date(p.created_at).toLocaleString('fr-FR'))+'</p>' : 'Image introuvable.'; }).catch(function(){ var b=$('#cpImg'); if(b) b.textContent='Impossible de charger l\'image.'; });
 }
 function openCpEdit(m){
-  var packs = [['copy','Copy seul (30 €/mois) : Espace Copy uniquement'],['180','Essentiel : formation'],['500','Accompagnement en groupe : copy inclus'],['750','Accompagnement 1:1 : copy inclus']];
+  var packs = [['copy','Copy seul (50 € puis 30 €/mois) : Espace Copy uniquement'],['180','Essentiel : formation'],['500','Accompagnement en groupe : copy inclus'],['750','Accompagnement 1:1 : copy inclus']];
   openDlg('<div class="dlg-body"><h2 id="dlgTitle">@'+esc(m.pseudo)+' · offre et accès</h2>'
     +'<div><label for="cpPack">Offre</label><select id="cpPack">'+packs.map(function(p){ return '<option value="'+p[0]+'"'+(m.pack===p[0]?' selected':'')+'>'+p[1]+'</option>'; }).join('')+(['copy','180','500','750'].indexOf(m.pack)<0?'<option value="'+esc(m.pack||'')+'" selected>'+esc(CP_PACK[m.pack]||m.pack||'Aucune')+'</option>':'')+'</select><p class="note" style="margin-top:6px">Passer de « Copy seul » à une autre offre lui ouvre toute la plateforme (formation, lives, groupe…) à sa prochaine visite.</p></div>'
     +'<div><label for="cpAbo">Abonnement copy trading ('+(m.pack==='180'?'20':m.pack==='copy'?'30':'inclus avec Groupe / 1:1, laisse « À activer »')+(cpPaye(m)?' €/mois':'')+')</label><select id="cpAbo">'+Object.keys(CP_ABO).map(function(k){ return '<option value="'+k+'"'+((m.abo||'')===k?' selected':'')+'>'+CP_ABO[k][0]+'</option>'; }).join('')+'</select></div>'
