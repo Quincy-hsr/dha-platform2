@@ -633,7 +633,8 @@ fieldset.gf{border:0;padding:0}
     <div class="gf" id="g-telw"><span id="g-tell">Ton WhatsApp</span><div class="gtel"><select class="gin" id="g-indic" aria-label="Indicatif du pays"></select><input class="gin" id="g-tel" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="06 12 34 56 78" aria-labelledby="g-tell" enterkeyhint="go"/></div><div class="gok" id="g-telok"></div></div>
     <div class="gerr" id="ge-contact"></div>
     <button type="button" class="gswap" id="g-swap">Pas de WhatsApp ? Je préfère les SMS</button>
-    <label class="gf"><span>Ta situation <small style="font-weight:400;color:var(--dim)">(facultatif)</small></span><select class="gin" id="g-sit"><option value="">Choisis…</option><option>Étudiant</option><option value="Étudiant en alternance">Alternant</option><option>Salarié</option><option>Sans situation</option><option>Autre</option></select></label>
+    <label class="gf"><span>Ta situation</span><select class="gin" id="g-sit"><option value="">Choisis…</option><option>Étudiant</option><option value="Étudiant en alternance">Alternant</option><option>Salarié</option><option>Sans situation</option><option>Autre</option></select></label>
+    <div class="gerr" id="ge-sit"></div>
     <button type="submit" class="btn" id="g-go">▶ Regarder la vidéo</button>
     <p class="gfine">Gratuit · pas de spam · tes infos restent entre nous</p>
   </form>
@@ -704,6 +705,7 @@ var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZ
   function telLive(){ var v = telCheck(); gt.classList.toggle('good', !!v); if(v) gt.classList.remove('bad'); gok.textContent = v ? '✓ Numéro valide' : ''; if(v) document.getElementById('ge-contact').textContent=''; }
   gt.addEventListener('input', telLive);
   document.getElementById('g-prenom').addEventListener('input', function(){ document.getElementById('ge-prenom').textContent=''; });
+  document.getElementById('g-sit').addEventListener('change', function(){ document.getElementById('ge-sit').textContent=''; });
  gi.addEventListener('change', function(){ var x = IND[+gi.value]; gt.placeholder = x[1] ? (x[3]?'06 12 34 56 78':'Ton numéro') : '+indicatif et numéro'; telLive(); });
   function deja(){ try { return localStorage.getItem('dha_lead_ok') === '1'; } catch(e){ return false; } }
   function gateOpen(){ lastFocus = document.activeElement; gate.classList.add('on'); document.body.style.overflow='hidden'; track('clic_cta','formulaire-video'); setTimeout(function(){ document.querySelector('#g-sexe button').focus(); }, 60); }
@@ -716,6 +718,7 @@ var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZ
     document.getElementById('ge-sexe').textContent = SEXE ? '' : 'Choisis une réponse.';
     var pr = document.getElementById('g-prenom').value.trim(), c = canal(), s = sit(), tel = null, mail = '', bad = false;
     if(!SEXE) bad = true;
+    document.getElementById('ge-sit').textContent = s ? '' : 'Choisis ta situation.'; if(!s) bad = true;
     document.getElementById('ge-prenom').textContent = pr ? '' : 'Indique ton prénom.'; if(!pr) bad = true;
     if(c==='Mail'){ mail = document.getElementById('g-mail').value.trim().toLowerCase(); if(!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(mail)){ document.getElementById('ge-contact').textContent = 'Adresse mail invalide. Ex : ton@mail.com'; bad = true; } else document.getElementById('ge-contact').textContent = ''; }
     else { tel = telCheck(); if(!tel){ document.getElementById('ge-contact').textContent = 'Numéro invalide. Ex : 06 12 34 56 78. Numéro étranger : change le pays à gauche ou écris l\'indicatif (+…).'; gt.classList.add('bad'); bad = true; } else { document.getElementById('ge-contact').textContent=''; gt.classList.remove('bad'); } }

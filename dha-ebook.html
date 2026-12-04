@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<script src="dha-theme.js"></script>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Ta première leçon de trading — Ebook gratuit DHA</title>
+<meta name="description" content="L'ebook gratuit de la DHA : comprendre comment fonctionne le trading, lire un graphique, gérer son risque et savoir par où commencer."/>
+<meta property="og:title" content="Ta première leçon de trading — l'ebook gratuit de la DHA"/>
+<meta property="og:description" content="Comprendre le trading pour de vrai : les bases, les graphiques, le risque, et par où commencer. Gratuit, 15 min de lecture."/>
+<meta property="og:image" content="https://digitalhustleracademy.digital/og-vsl.jpg"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet"/>
+<style>
+:root{--bg:#050914;--card:rgba(16,28,62,0.72);--card2:rgba(10,18,42,0.9);--line:rgba(255,255,255,0.12);--white:#F2F6FF;--dim:#A9B8D6;--cyan:#00D4FF;--blue:#1E64FF;--gold:#FFD24A;--green:#00E08A;--red:#FF5A6E;}
+*{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--white);font-family:Manrope,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden;line-height:1.65;}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(800px 500px at 15% -10%,rgba(30,100,255,0.22),transparent 60%),radial-gradient(700px 500px at 100% 30%,rgba(0,212,255,0.10),transparent 60%);z-index:0;}
+a{color:var(--cyan);}
+.wrap{max-width:760px;margin:0 auto;padding:0 18px;position:relative;z-index:1;}
+h1,h2,h3{font-family:Sora,sans-serif;line-height:1.25;}
+
+/* en-tête */
+.top{position:sticky;top:0;z-index:50;background:rgba(5,9,20,0.85);border-bottom:1px solid var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;height:60px;max-width:1000px;}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--white);}
+.logo-ic{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,var(--blue),var(--cyan));display:flex;align-items:center;justify-content:center;font-family:Sora,sans-serif;font-weight:800;font-size:13px;color:#020610;}
+.logo b{font-family:Sora,sans-serif;font-weight:800;font-size:18px;letter-spacing:1px;}
+.top small{color:var(--dim);font-size:13px;}
+.prog{position:absolute;left:0;bottom:-1px;height:3px;width:0;background:linear-gradient(90deg,var(--blue),var(--cyan));transition:width .15s linear;}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;border:none;cursor:pointer;text-decoration:none;font-family:Sora,sans-serif;font-weight:700;border-radius:999px;background:linear-gradient(135deg,var(--blue),var(--cyan));color:#020610;box-shadow:0 0 28px rgba(0,212,255,0.35);padding:17px 26px;font-size:16px;min-height:48px;}
+.btn.gold{background:linear-gradient(135deg,#FFB800,#FFD24A);box-shadow:0 0 28px rgba(255,200,0,.3);color:#1a1200;}
+.btn.ghost{background:transparent;border:1px solid rgba(255,255,255,.25);color:var(--white);box-shadow:none;}
+.btn.full{width:100%;}
+.btn:focus-visible,button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:3px;}
+
+/* couverture + formulaire */
+.hero{padding:40px 0 10px;text-align:center;}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;background:rgba(30,100,255,0.16);border:1px solid rgba(0,212,255,0.45);font-family:Sora,sans-serif;font-weight:700;font-size:11.5px;letter-spacing:2px;color:#BFEFFF;}
+.hero h1{font-size:clamp(30px,7vw,46px);margin:18px 0 12px;}
+.hero h1 em{font-style:normal;background:linear-gradient(90deg,var(--cyan),#7FE7FF);-webkit-background-clip:text;background-clip:text;color:transparent;}
+.hero p.lead{color:var(--dim);font-size:17px;max-width:560px;margin:0 auto;}
+.meta{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:18px 0 0;}
+.meta span{padding:7px 13px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:13.5px;color:#DCE8FF;}
+.toc{margin:26px auto 0;max-width:560px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px 20px;}
+.toc h2{font-size:13px;letter-spacing:2px;color:var(--cyan);margin-bottom:8px;}
+.toc ol{list-style:none;counter-reset:t;}
+.toc li{counter-increment:t;display:flex;gap:12px;padding:7px 0;border-bottom:1px dashed rgba(255,255,255,.08);font-size:15px;}
+.toc li:last-child{border:0;}
+.toc li::before{content:counter(t,decimal-leading-zero);font-family:'JetBrains Mono',monospace;color:var(--cyan);font-weight:700;font-size:13px;padding-top:2px;}
+.toc a{color:var(--white);text-decoration:none;}
+.toc a:hover{color:var(--cyan);}
+
+.gatebox{margin:22px auto 0;max-width:560px;text-align:left;padding:24px 20px;border-radius:24px;background:linear-gradient(160deg,#0f1c42,#070c1c);border:1px solid rgba(0,212,255,.45);box-shadow:0 0 60px rgba(0,212,255,.14);}
+.gatebox h2{font-size:20px;margin-bottom:16px;}
+.gf{display:block;margin-bottom:14px;}
+.gf>span{display:block;font-family:Sora,sans-serif;font-weight:700;font-size:13px;margin-bottom:7px;color:#DCE8FF;}
+.gin{width:100%;padding:14px 15px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:var(--white);font:inherit;font-size:16px;}
+.gin.bad{border-color:var(--red);}.gin.good{border-color:var(--green);}
+select.gin option{color:#000;}
+.gtel{display:flex;gap:8px;}.gtel select{flex:0 0 108px;padding:0 8px;}
+.gerr{color:#FF8A98;font-size:13px;margin:-6px 0 12px;}.gerr:empty{display:none;}
+.gok{color:var(--green);font-size:13px;margin-top:6px;}.gok:empty{display:none;}
+.gsx{display:grid;grid-template-columns:1fr 1fr;gap:8px}.gsx button{padding:13px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:var(--white);font:inherit;font-size:15px;font-weight:600;cursor:pointer;min-height:48px}.gsx button[aria-pressed="true"]{background:linear-gradient(135deg,var(--blue),var(--cyan));color:#020610;border-color:transparent}
+.gswap{display:block;margin:-4px 0 14px;padding:6px 0;border:0;background:none;color:var(--cyan);font:inherit;font-size:13.5px;text-decoration:underline;cursor:pointer;}
+.gfine{text-align:center;color:var(--dim);font-size:12.5px;margin-top:10px;}
+.gdone{text-align:center;padding:8px 0;}
+.gdone b{display:block;font-family:Sora,sans-serif;font-size:19px;margin-bottom:6px;}
+
+/* contenu */
+#livre{padding-bottom:40px;}
+.ch{padding:46px 0 10px;scroll-margin-top:70px;}
+.ch-n{display:inline-flex;align-items:center;gap:10px;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:12px;letter-spacing:2px;color:var(--cyan);}
+.ch-n::before{content:"";width:28px;height:2px;background:var(--cyan);}
+.ch h2{font-size:clamp(24px,5.4vw,32px);margin:10px 0 16px;}
+.ch h3{font-size:18px;margin:26px 0 10px;color:#fff;}
+.ch p{margin:0 0 14px;color:#D7E2F8;font-size:16.5px;}
+.ch p b,.ch li b{color:#fff;}
+.hl{color:var(--cyan);font-weight:700;}
+.ch ul,.ch ol{margin:0 0 16px 22px;color:#D7E2F8;font-size:16.5px;}
+.ch li{margin:6px 0;}
+.note{margin:18px 0;padding:16px 18px;border-radius:16px;border-left:4px solid var(--cyan);background:rgba(0,212,255,.07);color:#DCEBFF;font-size:16px;}
+.note.gold{border-color:var(--gold);background:rgba(255,210,74,.08);}
+.note.red{border-color:var(--red);background:rgba(255,90,110,.08);}
+.note b{color:#fff;}
+.dtip{display:flex;gap:12px;align-items:flex-start;margin:18px 0;padding:14px 16px;border-radius:16px;background:linear-gradient(120deg,rgba(30,100,255,.16),rgba(0,212,255,.06));border:1px solid rgba(0,212,255,.35);}
+.dtip p{margin:0!important;font-size:15.5px!important;color:#DCEBFF!important;}
+.dtip-b{flex:0 0 auto;padding:4px 8px;border-radius:8px;background:linear-gradient(135deg,var(--blue),var(--cyan));color:#020610;font-family:Sora,sans-serif;font-weight:800;font-size:11px;letter-spacing:1px;margin-top:2px;}
+.broker{margin:18px 0;padding:18px;border-radius:18px;background:rgba(0,224,138,.07);border:1px solid rgba(0,224,138,.4);text-align:center;}
+.broker p{margin:0 0 12px!important;}
+.broker .btn{background:linear-gradient(135deg,#00C46A,#00F07F);box-shadow:0 0 24px rgba(0,224,138,.3);}
+.card{margin:18px 0;padding:18px;border-radius:18px;background:var(--card);border:1px solid var(--line);}
+.card h4{font-family:Sora,sans-serif;font-size:15px;margin-bottom:8px;}
+.ex{font-family:'JetBrains Mono',monospace;font-size:14.5px;line-height:1.8;padding:16px 18px;border-radius:14px;background:#03060f;border:1px solid rgba(0,212,255,.25);color:#E8F4FF;margin:16px 0;overflow-x:auto;}
+.ex .g{color:var(--green);}.ex .r{color:var(--red);}.ex .c{color:var(--cyan);}.ex .d{color:var(--dim);}
+.gloss{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:16px 0;}
+.gloss div{padding:15px 16px;border-radius:16px;background:var(--card);border:1px solid var(--line);font-size:15px;color:#D7E2F8;}
+.gloss div>b:first-child{display:block;font-family:Sora,sans-serif;color:var(--cyan);margin-bottom:4px;font-size:15.5px;}
+figure{margin:20px 0;padding:16px;border-radius:18px;background:var(--card2);border:1px solid var(--line);}
+figure svg{display:block;width:100%;height:auto;}
+figcaption{font-size:13.5px;color:var(--dim);margin-top:10px;text-align:center;}
+svg text{font-family:Manrope,sans-serif;fill:#DCE8FF;}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;}
+th{font-family:Sora,sans-serif;font-size:12.5px;letter-spacing:1px;color:var(--dim);}
+td.g{color:var(--green);font-weight:700;}td.r{color:var(--red);font-weight:700;}
+.tw{overflow-x:auto;}
+.calc{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px;}
+.calc label span{display:block;font-size:13px;color:var(--dim);margin-bottom:6px;}
+.calc-out{grid-column:1/-1;padding:14px 16px;border-radius:14px;background:rgba(0,224,138,.08);border:1px solid rgba(0,224,138,.35);font-size:16px;}
+.calc-out b{color:var(--green);font-size:22px;font-family:Sora,sans-serif;}
+.steps{counter-reset:s;list-style:none;margin:16px 0!important;}
+.steps li{counter-increment:s;position:relative;padding:14px 16px 14px 58px;margin:10px 0;border-radius:16px;background:var(--card);border:1px solid var(--line);}
+.steps li::before{content:counter(s);position:absolute;left:14px;top:13px;width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,var(--blue),var(--cyan));color:#020610;font-family:Sora,sans-serif;font-weight:800;display:flex;align-items:center;justify-content:center;}
+.check{list-style:none;margin-left:0!important;}
+.check li{padding-left:30px;position:relative;}
+.check li::before{content:"✓";position:absolute;left:4px;color:var(--green);font-weight:800;}
+
+/* quiz */
+.qz{margin:16px 0;padding:18px;border-radius:18px;background:var(--card);border:1px solid var(--line);}
+.qz p.q{font-family:Sora,sans-serif;font-weight:700;color:#fff;margin-bottom:10px;}
+.qz .opts{display:grid;gap:8px;}
+.qz button{text-align:left;padding:13px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04);color:var(--white);font:inherit;font-size:15px;cursor:pointer;min-height:48px;}
+.qz button.ok{border-color:var(--green);background:rgba(0,224,138,.12);}
+.qz button.ko{border-color:var(--red);background:rgba(255,90,110,.1);}
+.qz .fb{margin-top:10px;font-size:14.5px;color:#D7E2F8;}
+.qz .fb:empty{display:none;}
+.score{text-align:center;font-family:Sora,sans-serif;font-weight:700;color:var(--cyan);margin-top:8px;}
+
+/* DHA */
+.dha{margin-top:40px;padding:28px 20px;border-radius:26px;background:linear-gradient(160deg,rgba(30,100,255,.18),rgba(5,9,20,.6));border:1px solid rgba(0,212,255,.35);}
+.mods{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:14px 0;}
+.mods div{padding:14px;border-radius:14px;background:rgba(5,9,20,.6);border:1px solid var(--line);font-size:14px;color:#D7E2F8;}
+.mods div b{display:block;font-family:Sora,sans-serif;font-size:12px;letter-spacing:1.5px;color:var(--cyan);margin-bottom:4px;}
+.gal{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 12px;margin:12px 0;-webkit-overflow-scrolling:touch;}
+.gal img{flex:0 0 auto;height:260px;width:auto;border-radius:14px;border:1px solid var(--line);scroll-snap-align:start;}
+.gal.wide img{height:200px;}
+.avis-top{padding:0;overflow:hidden;}.avis-top img{display:block;width:100%;height:auto;}
+.res-all{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px;}
+.res-all img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--line);}
+#plus-res{margin-top:4px;}
+.hint{font-size:12.5px;color:var(--dim);}
+.perks{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:16px 0;}
+.perks div{padding:16px;border-radius:16px;background:rgba(5,9,20,.6);border:1px solid var(--line);font-size:14.5px;color:#D7E2F8;}
+.perks div b{display:block;font-family:Sora,sans-serif;color:#fff;margin-bottom:4px;font-size:15.5px;}
+.me{display:flex;gap:16px;align-items:center;margin:18px 0;}
+.me img{width:96px;height:96px;border-radius:20px;object-fit:cover;object-position:60% 40%;border:1px solid var(--line);flex:0 0 auto;}
+.cta{text-align:center;margin:26px 0 6px;}
+.cta p{color:var(--dim);font-size:14px;margin-top:10px;}
+.warn{margin:34px 0 0;font-size:12.5px;color:var(--dim);line-height:1.6;text-align:center;}
+.sticky{position:fixed;left:0;right:0;bottom:0;z-index:60;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:rgba(5,9,20,.92);border-top:1px solid var(--line);backdrop-filter:blur(12px);display:none;}
+.sticky.on{display:block;}
+.sticky .btn{width:100%;max-width:560px;margin:0 auto;display:flex;padding:14px;font-size:15px;}
+@media(max-width:520px){.calc{grid-template-columns:1fr;}.gal img{height:220px;}.ch p,.ch ul,.ch ol{font-size:16px;}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto;}.prog{transition:none;}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="logo" href="index.html"><span class="logo-ic">DHA</span><b>EBOOK</b></a>
+  <small id="top-ch">Ta première leçon de trading</small>
+  <div class="prog" id="prog"></div>
+</div></header>
+
+<div class="wrap">
+  <section class="hero">
+    <span class="pill">📘 EBOOK GRATUIT · DHA</span>
+    <h1>Ta première leçon de <em>trading</em></h1>
+    <p class="lead">Comprendre comment le trading marche vraiment : les bases, les graphiques, le risque, et par où commencer. Même si tu ne rejoins jamais la DHA, tu repars avec de vraies connaissances.</p>
+    <div class="meta"><span>⏱ 15 min de lecture</span><span>📈 Exemples concrets</span><span>🧠 Mini-quiz à la fin</span></div>
+
+    <div class="gatebox" id="gatebox">
+      <form id="gate-f" novalidate>
+        <h2>Remplis ces infos pour lire l'ebook</h2>
+        <fieldset class="gf" style="border:0;padding:0"><legend style="display:block;font-family:Sora,sans-serif;font-weight:700;font-size:13px;margin-bottom:7px;color:#DCE8FF">Tu es</legend>
+          <div class="gsx" id="g-sexe" role="group" aria-label="Tu es"><button type="button" data-v="Homme" aria-pressed="false">Un homme</button><button type="button" data-v="Femme" aria-pressed="false">Une femme</button></div>
+        </fieldset>
+        <div class="gerr" id="ge-sexe"></div>
+        <label class="gf"><span>Ton prénom</span><input class="gin" id="g-prenom" autocomplete="given-name" maxlength="40" enterkeyhint="next"/></label>
+        <div class="gerr" id="ge-prenom"></div>
+        <div class="gf"><span id="g-tell">Ton WhatsApp</span><div class="gtel"><select class="gin" id="g-indic" aria-label="Indicatif du pays"></select><input class="gin" id="g-tel" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="06 12 34 56 78" aria-labelledby="g-tell" enterkeyhint="go"/></div><div class="gok" id="g-telok"></div></div>
+        <div class="gerr" id="ge-contact"></div>
+        <button type="button" class="gswap" id="g-swap">Pas de WhatsApp ? Je préfère les SMS</button>
+        <label class="gf"><span>Ta situation</span><select class="gin" id="g-sit"><option value="">Choisis…</option><option>Étudiant</option><option value="Étudiant en alternance">Alternant</option><option>Salarié</option><option>Sans situation</option><option>Autre</option></select></label>
+        <div class="gerr" id="ge-sit"></div>
+        <button type="submit" class="btn full" id="g-go">📘 Lire l'ebook gratuitement</button>
+        <p class="gfine">Gratuit · pas de spam · tes infos restent entre nous</p>
+      </form>
+    </div>
+
+    <nav class="toc" aria-label="Sommaire">
+      <h2>AU PROGRAMME</h2>
+      <ol>
+        <li><a href="#ch1">C'est quoi le trading, vraiment ?</a></li>
+        <li><a href="#ch2">Les mots que tout trader doit connaître</a></li>
+        <li><a href="#ch3">Lire un graphique : les bougies</a></li>
+        <li><a href="#ch4">Tendance, supports et résistances</a></li>
+        <li><a href="#ch5">Ton pire ennemi : toi-même</a></li>
+        <li><a href="#ch6">Par où commencer, concrètement</a></li>
+        <li><a href="#quiz">Teste-toi</a></li>
+        <li><a href="#dha">Aller plus loin avec la DHA</a></li>
+      </ol>
+    </nav>
+  </section>
+</div>
+
+<main id="livre" class="wrap" hidden>
+
+  <section class="ch" id="intro" data-ch="0">
+    <span class="ch-n">AVANT DE COMMENCER</span>
+    <h2>Pourquoi tu es là</h2>
+    <p>Si tu lis ça, c'est sûrement que la <b>liberté financière</b> te parle. Tu es peut-être salarié et tu en as marre de subir les fins de mois. Tu es peut-être étudiant et tu veux construire quelque chose à côté. Ou alors tout va bien, mais tu veux plus.</p>
+    <p>Le trading, c'est une façon de gagner de l'argent depuis n'importe où, avec juste un téléphone ou un ordi et une connexion. Pas de clients, pas de produit à vendre, pas besoin de montrer ta tête.</p>
+    <div class="note gold">Je vais être honnête avec toi : <b>le trading n'est pas un moyen de devenir riche en un mois.</b> C'est une compétence, comme un métier. Elle se travaille avec le temps. Mais une fois que tu la maîtrises, personne ne peut te la reprendre.</div>
+    <p>Dans cet ebook, je t'explique <b>les vraies bases</b>, celles que la plupart des débutants zappent. À la fin, tu sauras comment un marché fonctionne, comment lire un graphique, combien risquer sur un trade, et par où commencer.</p>
+    <p>Tout au long de l'ebook, tu verras des encadrés <b>DHA</b> : ils te montrent ce que tu apprendrais en plus dans la Digital Hustler Academy, ma formation. On y va.</p>
+  </section>
+
+  <section class="ch" id="ch1" data-ch="1">
+    <span class="ch-n">CHAPITRE 01</span>
+    <h2>C'est quoi le trading, vraiment ?</h2>
+    <p>Trader, c'est <b>prendre position sur la direction d'un prix</b>. Tu as deux choix, pas plus :</p>
+    <div class="gloss">
+      <div><b>📈 Acheter (BUY)</b>Tu penses que le prix va <b>monter</b>. S'il monte, tu gagnes. S'il baisse, tu perds.</div>
+      <div><b>📉 Vendre (SELL)</b>Tu penses que le prix va <b>baisser</b>. S'il baisse, tu gagnes. S'il monte, tu perds.</div>
+    </div>
+    <p>Oui, tu peux gagner de l'argent <b>quand un prix baisse</b>. C'est une des premières choses qui surprend les débutants.</p>
+    <div class="note">Chaque année en septembre, Apple sort un nouvel iPhone. À ton avis, le prix de l'action Apple a plutôt tendance à monter ou à descendre à ce moment-là ? Si tu as répondu « monter », tu viens de raisonner comme un trader : <b>un événement attendu fait bouger le prix</b>, et celui qui l'anticipe peut en profiter.</div>
+
+    <h3>Sur quoi on trade ?</h3>
+    <ul>
+      <li><b>Le forex</b> : les devises, l'argent des pays. On les trade par paires, par exemple <span class="hl">EUR/USD</span> (l'euro face au dollar). C'est le marché le plus échangé au monde.</li>
+      <li><b>L'or</b> : noté <span class="hl">XAU/USD</span>. C'est le marché que j'utilise le plus : il bouge beaucoup, ce qui crée des opportunités chaque jour.</li>
+      <li><b>Les indices</b> : un panier de grandes entreprises, comme le Nasdaq ou le CAC 40.</li>
+    </ul>
+    <p>Ces marchés sont ouverts <b>24 h/24, du lundi au vendredi</b>. Tu peux trader le matin avant le travail ou le soir en rentrant.</p>
+
+    <h3>Comment ça marche techniquement ?</h3>
+    <p>Tu ne vas pas à la banque acheter des lingots d'or. Tu passes par un <b>broker</b> (un courtier) : c'est l'entreprise qui te donne accès aux marchés. Tu déposes de l'argent sur ton compte chez lui, puis tu passes tes ordres sur une application de trading comme <b>MetaTrader 5</b>.</p>
+    <div class="broker"><p><b>Tu veux un broker ?</b> Voici celui que j'utilise, avec toutes les étapes expliquées en vidéo.</p><a class="btn" href="dha-vantage.html?src=ebook">🔗 Ouvrir mon compte Vantage</a></div>
+    <p>La plupart des brokers te font trader des <b>CFD</b> : tu ne possèdes pas l'or ou l'euro, tu prends juste position sur <b>la variation de leur prix</b>. C'est ce qui te permet de gagner à la hausse comme à la baisse.</p>
+    <div class="dtip"><span class="dtip-b">DHA</span><p>Dans la DHA, tu ne restes pas seul face à ton écran : avec le <b>copy trading</b>, tu vois mes trades en direct sur l'or et tu apprends à les exécuter sur ton propre compte.</p></div>
+  </section>
+
+  <section class="ch" id="ch2" data-ch="2">
+    <span class="ch-n">CHAPITRE 02</span>
+    <h2>Les mots que tout trader doit connaître</h2>
+    <p>Le trading a son vocabulaire. Pas de panique : il y a seulement quelques mots à vraiment comprendre, et ils reviennent tout le temps.</p>
+    <div class="gloss">
+      <div><b>Paire</b>Deux actifs comparés. EUR/USD = combien de dollars vaut 1 euro.</div>
+      <div><b>Spread</b>La petite différence entre le prix d'achat et le prix de vente. C'est ce que tu « paies » au broker à chaque trade.</div>
+      <div><b>Pip / point</b>La plus petite unité de mouvement d'un prix. C'est avec ça qu'on mesure de combien le prix a bougé.</div>
+      <div><b>Lot</b>La taille de ta position. Plus le lot est gros, plus chaque mouvement te fait gagner ou perdre. Le plus petit lot courant : <b>0.01</b>.</div>
+      <div><b>Stop Loss (SL)</b>Le prix où ta position se ferme automatiquement si le marché va contre toi. Il <b>limite ta perte</b>.</div>
+      <div><b>Take Profit (TP)</b>Le prix où ta position se ferme automatiquement en gain. Il <b>sécurise ton profit</b>.</div>
+      <div><b>Levier</b>Le broker te permet d'ouvrir une position plus grosse que ton argent. Ça augmente les gains <b>et les pertes</b>.</div>
+      <div><b>Marge</b>La partie de ton argent bloquée pour garder une position ouverte.</div>
+    </div>
+    <h3>Un exemple concret, sur l'or</h3>
+    <p>Sur l'or, avec un lot de <b>0.01</b>, chaque fois que le prix bouge de 1 $, tu gagnes ou tu perds environ <b>1 $</b>.</p>
+    <div class="ex"><span class="c">XAU/USD — BUY</span> à 4050<br>Lot : 0.01<br><span class="r">SL : 4040</span> <span class="d">→ si le prix descend à 4040 : −10 $</span><br><span class="g">TP : 4070</span> <span class="d">→ si le prix monte à 4070 : +20 $</span><br><span class="d">Exemple pédagogique, pas un vrai signal</span></div>
+    <p>Avant même d'ouvrir ce trade, tu sais exactement <b>combien tu peux perdre (10 $) et combien tu peux gagner (20 $)</b>. C'est ça, trader proprement.</p>
+    <div class="note red"><b>Attention au levier.</b> Il permet d'ouvrir de grosses positions avec peu d'argent. C'est pour ça que beaucoup de débutants vident leur compte en quelques jours : ils prennent des lots trop gros. </div>
+    <h3>La règle du 1 %</h3>
+    <p>Pour ne jamais exploser ton compte : sur un trade, tu ne risques <b>jamais plus de 1 % de ton capital</b>. Avec 1 000 €, ta perte maximale sur un trade, c'est 10 €. Tu le décides <b>avant</b> d'entrer, avec ton Stop Loss. Même après une mauvaise série, tu es encore là pour te rattraper.</p>
+    <div class="dtip"><span class="dtip-b">DHA</span><p>Le calcul de la bonne taille de lot, le ratio risque / rendement et la gestion d'un trade ouvert, c'est tout le module <b>Risk Management</b>, avec des exercices sur ton compte démo.</p></div>
+  </section>
+
+  <section class="ch" id="ch3" data-ch="3">
+    <span class="ch-n">CHAPITRE 03</span>
+    <h2>Lire un graphique : les bougies</h2>
+    <p>Sur un graphique de trading, le prix est dessiné avec des <b>bougies japonaises</b>. Chaque bougie résume ce qui s'est passé sur une période : 1 minute, 1 heure, 1 jour…</p>
+    <figure>
+      <svg viewBox="0 0 520 315" role="img" aria-label="Schéma d'une bougie haussière verte et d'une bougie baissière rouge, avec ouverture, clôture, plus haut et plus bas">
+        <line x1="65" y1="46" x2="140" y2="46" stroke="#A9B8D6" stroke-dasharray="3 3"/><line x1="65" y1="145" x2="118" y2="145" stroke="#A9B8D6" stroke-dasharray="3 3"/><line x1="150" y1="30" x2="150" y2="270" stroke="#00E08A" stroke-width="3"/>
+        <rect x="120" y="80" width="60" height="130" rx="4" fill="#00E08A"/>
+        <line x1="370" y1="30" x2="370" y2="270" stroke="#FF5A6E" stroke-width="3"/>
+        <rect x="340" y="80" width="60" height="130" rx="4" fill="#FF5A6E"/>
+        <g font-size="19">
+          <text x="188" y="38">Plus haut</text><text x="188" y="88">Clôture</text><text x="188" y="216">Ouverture</text><text x="188" y="276">Plus bas</text>
+          <text x="408" y="38">Plus haut</text><text x="408" y="88">Ouverture</text><text x="408" y="216">Clôture</text><text x="408" y="276">Plus bas</text>
+          <text x="10" y="150" fill="#A9B8D6">Corps</text><text x="10" y="40" fill="#A9B8D6">Mèche</text>
+        </g>
+        <g font-size="20" font-weight="700"><text x="95" y="306" fill="#00E08A">Haussière</text><text x="318" y="306" fill="#FF5A6E">Baissière</text></g>
+      </svg>
+      <figcaption>Verte : le prix a fini plus haut qu'il n'a commencé. Rouge : il a fini plus bas.</figcaption>
+    </figure>
+    <ul>
+      <li><b>Le corps</b> : entre le prix d'ouverture et le prix de clôture de la période.</li>
+      <li><b>Les mèches</b> : les traits fins au-dessus et en dessous. Elles montrent jusqu'où le prix est allé avant de revenir.</li>
+    </ul>
+    <h3>Ce qu'une bougie te raconte</h3>
+    <ul>
+      <li><b>Un gros corps vert</b> : les acheteurs ont dominé toute la période.</li>
+      <li><b>Une longue mèche en haut</b> : le prix a essayé de monter, mais les vendeurs l'ont repoussé. C'est un <b>rejet</b>.</li>
+      <li><b>Une longue mèche en bas</b> : le prix a essayé de baisser, mais les acheteurs l'ont racheté.</li>
+    </ul>
+    <div class="dtip"><span class="dtip-b">DHA</span><p>Le module <b>Bougies japonaises</b> va beaucoup plus loin : les figures qui annoncent un retournement, comment les repérer sur un vrai graphique, et un quiz pour vérifier que c'est acquis.</p></div>
+    <h3>Les unités de temps</h3>
+        <p>Tu peux afficher le même graphique avec des bougies de 1 minute (<b>M1</b>), 15 minutes (<b>M15</b>), 1 heure (<b>H1</b>), 4 heures (<b>H4</b>) ou 1 jour (<b>D1</b>). Les grandes unités de temps donnent la direction générale, les petites servent à entrer au bon moment.</p>
+  </section>
+
+  <section class="ch" id="ch4" data-ch="4">
+    <span class="ch-n">CHAPITRE 04</span>
+    <h2>Tendance, supports et résistances</h2>
+    <h3>Tout est une histoire d'offre et de demande</h3>
+    <p>Imagine le marché du samedi matin. Si tout le monde veut des tomates et qu'il y en a peu, le prix monte. Si personne n'en veut, le vendeur baisse son prix. Les marchés financiers marchent exactement pareil : <b>plus d'acheteurs que de vendeurs, le prix monte ; l'inverse, il baisse.</b></p>
+    <h3>La tendance</h3>
+    <p>Le prix ne monte jamais en ligne droite : il fait des vagues. Ce sont ces vagues qui te disent dans quelle direction va le marché.</p>
+    <figure>
+      <svg viewBox="0 0 540 380" role="img" aria-label="Trois schémas : tendance haussière avec des sommets et des creux de plus en plus hauts, tendance baissière avec des sommets et des creux de plus en plus bas, et range entre deux niveaux">
+        <g font-size="21" font-weight="700"><text x="8" y="24" fill="#00E08A">Haussière</text><text x="190" y="24" fill="#FF5A6E">Baissière</text><text x="372" y="24" fill="#00D4FF">Range</text></g>
+        <polyline points="12,230 45,170 68,200 105,120 128,150 165,60" fill="none" stroke="#00E08A" stroke-width="4" stroke-linejoin="round"/>
+        <polyline points="192,60 225,120 248,90 285,170 308,140 345,230" fill="none" stroke="#FF5A6E" stroke-width="4" stroke-linejoin="round"/>
+        <line x1="372" y1="75" x2="532" y2="75" stroke="#00D4FF" stroke-dasharray="5 5" opacity=".7"/><line x1="372" y1="210" x2="532" y2="210" stroke="#00D4FF" stroke-dasharray="5 5" opacity=".7"/>
+        <polyline points="376,200 402,80 428,205 454,78 480,207 510,82" fill="none" stroke="#00D4FF" stroke-width="4" stroke-linejoin="round"/>
+        <g font-size="17" fill="#A9B8D6"><text x="8" y="285">Creux et sommets</text><text x="8" y="306">de + en + hauts</text><text x="190" y="285">Creux et sommets</text><text x="190" y="306">de + en + bas</text><text x="372" y="285">Le prix rebondit</text><text x="372" y="306">entre 2 niveaux</text></g>
+        <g font-size="18" font-weight="700"><text x="8" y="350" fill="#00E08A">→ On achète</text><text x="190" y="350" fill="#FF5A6E">→ On vend</text><text x="372" y="350" fill="#00D4FF">→ On attend</text></g>
+      </svg>
+      <figcaption>La règle de base : on trade dans le sens de la tendance, pas contre elle.</figcaption>
+    </figure>
+    <h3>Supports et résistances</h3>
+    <ul>
+      <li><b>Un support</b> : une zone où le prix a déjà rebondi vers le haut plusieurs fois. Les acheteurs y attendent.</li>
+      <li><b>Une résistance</b> : une zone où le prix a déjà été repoussé vers le bas. Les vendeurs y attendent.</li>
+    </ul>
+    <p>Quand le prix revient sur ces zones, il se passe souvent quelque chose : un rebond, ou une cassure. C'est là que les traders préparent leurs entrées.</p>
+    <h3>Deux façons de lire le marché</h3>
+    <ol>
+      <li><b>L'analyse fondamentale</b> : suivre les nouvelles qui font bouger les prix (décisions des banques centrales, chiffres de l'emploi, inflation…).</li>
+      <li><b>L'analyse technique</b> : lire directement le graphique (bougies, tendance, zones).</li>
+    </ol>
+    <div class="note">Les meilleurs traders utilisent les deux. Dans la DHA, on va plus loin avec des outils précis : les <b>cassures de structure (BOS et CHOCH)</b>, les <b>Order Blocks</b> (les zones où les gros acteurs ont acheté ou vendu) et les <b>déséquilibres (FVG)</b>. Ce chapitre, c'est la fondation sur laquelle tout ça repose.</div>
+  </section>
+
+  <section class="ch" id="ch5" data-ch="5">
+    <span class="ch-n">CHAPITRE 05</span>
+    <h2>Ton pire ennemi : toi-même</h2>
+    <p>Tu peux connaître toute la théorie et quand même perdre. Pourquoi ? Parce que le marché n'est pas ton adversaire. <b>Tes émotions, si.</b></p>
+    <div class="gloss">
+      <div><b>😰 Le FOMO</b>La peur de rater un mouvement. Tu entres trop tard, sans plan, parce que « ça monte ».</div>
+      <div><b>😤 Le revenge trading</b>Après une perte, tu veux « te refaire » tout de suite et tu doubles ton lot. C'est comme ça que les comptes explosent.</div>
+      <div><b>🔁 L'overtrading</b>Prendre trop de trades, par ennui ou par excitation, au lieu d'attendre les bonnes occasions.</div>
+      <div><b>🤑 L'euphorie</b>Après une série de gains, tu te crois intouchable et tu augmentes ton risque. L'excitation est aussi dangereuse que la peur.</div>
+    </div>
+    <h3>Les 3 outils pour garder le contrôle</h3>
+    <ul>
+      <li><b>Un plan de trading</b> : tes règles écrites à l'avance (quand tu entres, combien tu risques, quand tu t'arrêtes).</li>
+      <li><b>Une checklist</b> avant chaque trade : si une case n'est pas cochée, tu ne trades pas.</li>
+      <li><b>Un journal de trading</b> : tu notes chaque trade, gagnant ou perdant, et pourquoi tu l'as pris. C'est comme ça que tu progresses vraiment.</li>
+    </ul>
+    <div class="note">Une règle simple qui sauve beaucoup de comptes : <b>après 2 pertes dans la journée, tu arrêtes pour la journée.</b> Le marché sera encore là demain.</div>
+    <div class="dtip"><span class="dtip-b">DHA</span><p>C'est la partie que les formations oublient. Dans la DHA, il y a un <b>module Mindset</b>, un <b>live chaque jeudi</b> sur le mental et une communauté qui t'empêche de lâcher quand ça devient dur.</p></div>
+  </section>
+
+  <section class="ch" id="ch6" data-ch="6">
+    <span class="ch-n">CHAPITRE 06</span>
+    <h2>Par où commencer, concrètement</h2>
+    <p>Voici le plan que je donnerais à n'importe quel débutant. Tu peux le suivre seul, dès aujourd'hui.</p>
+    <ol class="steps">
+      <li><b>Ouvre un compte démo.</b> C'est un compte avec de l'argent virtuel, gratuit, chez un broker sur MetaTrader 5. Tu trades en conditions réelles, sans risquer un euro.</li>
+      <li><b>Choisis un seul marché.</b> L'or (XAU/USD) ou l'EUR/USD. Apprends à connaître son comportement au lieu de t'éparpiller.</li>
+      <li><b>Apprends les bases</b> de cet ebook : bougies, tendance, supports et résistances, Stop Loss et Take Profit.</li>
+      <li><b>Trade en démo pendant au moins un mois</b> avec la règle du 1 % et un journal de trading. Le but n'est pas de gagner, c'est d'être régulier.</li>
+      <li><b>Passe en réel avec un petit capital</b>, minimum 50 €, seulement quand tu es régulier en démo. Le réel change une seule chose : tes émotions.<br><a class="btn" style="margin-top:12px;padding:12px 18px;font-size:14px;background:linear-gradient(135deg,#00C46A,#00F07F);box-shadow:none" href="dha-vantage.html?src=ebook">🔗 Ouvrir mon compte Vantage</a></li>
+    </ol>
+    <h3>Les meilleurs moments pour trader (heure de Paris)</h3>
+    <div class="tw"><table>
+      <thead><tr><th>SESSION</th><th>HORAIRES</th><th>CE QU'IL S'Y PASSE</th></tr></thead>
+      <tbody>
+        <tr><td>Asie</td><td>01 h – 10 h</td><td>Marché plus calme</td></tr>
+        <tr><td>Londres</td><td>08 h – 18 h</td><td>Beaucoup de mouvement</td></tr>
+        <tr><td>New York</td><td>14 h – 23 h</td><td>Beaucoup de mouvement</td></tr>
+      </tbody>
+    </table></div>
+    <div class="dtip"><span class="dtip-b">DHA</span><p>Ce plan, c'est exactement le parcours de la DHA : compte démo, plan de trading, journal, puis compte réel. Chaque étape a son module, et tu es suivi pour ne pas brûler les étapes.</p></div>
+    <p>Quand Londres et New York sont ouverts en même temps, <b>entre 14 h et 18 h</b>, le marché bouge le plus. C'est souvent là qu'il y a les meilleures opportunités.</p>
+    <div class="card">
+      <h4>✅ Ta checklist avant chaque trade</h4>
+      <ul class="check">
+        <li>Je sais dans quelle tendance est le marché.</li>
+        <li>Mon entrée est sur une zone claire (support, résistance…).</li>
+        <li>Mon Stop Loss est placé et je risque 1 % maximum.</li>
+        <li>Mon Take Profit vise au moins 2 fois mon risque.</li>
+        <li>Je suis calme : pas de vengeance, pas d'euphorie.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="ch" id="quiz" data-ch="7">
+    <span class="ch-n">TESTE-TOI</span>
+    <h2>4 questions pour vérifier ce que tu as retenu</h2>
+    <div id="qz"></div>
+    <p class="score" id="qz-score" aria-live="polite"></p>
+  </section>
+
+  <section class="ch" id="dha" data-ch="8">
+    <span class="ch-n">ET MAINTENANT ?</span>
+    <h2>Savoir, c'est bien. Appliquer, c'est autre chose.</h2>
+    <p>Si tu as lu jusqu'ici, tu en sais déjà plus que la majorité des gens qui se lancent tête baissée. Mais voilà où ça coince pour presque tout le monde :</p>
+    <ul>
+      <li>La théorie est éparpillée entre 50 vidéos YouTube, sans vraie méthode.</li>
+      <li>Personne ne corrige tes erreurs avant qu'elles te coûtent cher.</li>
+      <li>Seul, tu lâches au bout de deux semaines, quand les premières pertes arrivent.</li>
+    </ul>
+    <p>C'est exactement pour ça que j'ai créé la DHA.</p>
+
+    <div class="dha">
+      <span class="ch-n">DIGITAL HUSTLER ACADEMY</span>
+      <h2 style="margin-top:10px">Une méthode, un mentor, une communauté</h2>
+      <div class="me"><img src="quincy-studio.jpg" alt="Quincy, fondateur de la DHA" loading="lazy"/><p style="margin:0">Moi c'est <b>Quincy</b>. Je ne suis pas millionnaire et je ne vais pas te vendre un rêve. Je gagne de l'argent avec le trading, et j'ai construit la DHA pour transmettre une <b>méthode claire</b>, étape par étape, à des jeunes motivés.</p></div>
+
+      <h3>Ce que tu viens de lire, c'est le début du parcours</h3>
+      <div class="mods">
+        <div><b>BASES · 1 à 4</b>Introduction, bougies japonaises, tendances, Stop Loss &amp; Take Profit.</div>
+        <div><b>STRATÉGIE · 5 à 7</b>BOS &amp; CHOCH, Order Blocks, FVG : la méthode que j'utilise.</div>
+        <div><b>EXÉCUTION · 8 à 12</b>Compte démo, risk management, gestion d'un trade, plan et journal de trading.</div>
+        <div><b>FONDAMENTAL · 13 et 14</b>Les sessions de trading et les annonces économiques.</div>
+        <div><b>ENCAISSER · 15 à 17</b>Compte réel, prop firms et exécution complète.</div>
+      </div>
+      <p><b>17 modules</b>, avec des vidéos, des quiz et des exercices. La plateforme fonctionne comme un jeu : tu gagnes de l'XP et tu montes en rang à chaque étape validée.</p>
+      <div class="gal wide" tabindex="0" aria-label="Captures de la plateforme DHA, fais défiler">
+        <img src="plateforme-1.jpg" alt="Le tableau de bord de la plateforme DHA" loading="lazy"/><img src="plateforme-2.jpg" alt="La page de la formation avec les catégories de modules" loading="lazy"/><img src="plateforme-4.jpg" alt="Un module de cours avec un graphique" loading="lazy"/><img src="plateforme-5.jpg" alt="Un quiz de fin de module" loading="lazy"/>
+      </div>
+      <p class="hint">👉 Fais défiler les images</p>
+
+      <h3>Et tout ce qu'il y a autour</h3>
+      <div class="perks">
+        <div><b>🎥 Lives chaque semaine</b>Le mardi trading, le jeudi mindset et bilan, à 21 h.</div>
+        <div><b>👥 Une communauté</b>Des jeunes qui avancent dans la même direction que toi, sur Discord et WhatsApp.</div>
+        <div><b>📡 Copy trading</b>Mes canaux de signaux, pour apprendre en suivant des trades réels.</div>
+        <div><b>🧭 Accompagnement</b>En groupe ou en 1:1, avec des retours sur ta progression.</div>
+        <div><b>🏎️ Sorties et séminaires</b>Pour sortir de l'écran et créer de vrais liens.</div>
+        <div><b>🛡️ Satisfait ou remboursé</b>Sur l'accompagnement 1:1 : au bout de 3 mois, si tu as appliqué la méthode sans résultat concret.</div>
+      </div>
+      <div class="gal" tabindex="0" aria-label="Photos des sorties et séminaires DHA, fais défiler">
+        <img src="sortie-1.jpg" alt="Sortie karting entre membres DHA" loading="lazy"/><img src="meetup-1.jpg" alt="Rencontre entre membres DHA" loading="lazy"/><img src="sem-1.jpg" alt="Séminaire DHA" loading="lazy"/><img src="suivi-1.jpg" alt="Session d'accompagnement trading" loading="lazy"/>
+      </div>
+
+      <h3>Ce qu'en disent les membres</h3>
+      <figure class="avis-top"><img src="avis-3.jpg" alt="Messages de membres DHA : retours d'élèves sur l'accompagnement" loading="lazy"/></figure>
+      <button type="button" class="btn ghost full" id="plus-res" aria-expanded="false" aria-controls="res-all">📈 Voir plus de résultats</button>
+      <div class="res-all" id="res-all" hidden><a href="avis-7.jpg" target="_blank" rel="noopener"><img src="avis-7.jpg" alt="Retrait de 460 € dans la semaine" loading="lazy"/></a><a href="avis-10.jpg" target="_blank" rel="noopener"><img src="avis-10.jpg" alt="+180 € sur la session de New York" loading="lazy"/></a><a href="avis-8.jpg" target="_blank" rel="noopener"><img src="avis-8.jpg" alt="Résultats d'une journée de trading" loading="lazy"/></a><a href="avis-9.jpg" target="_blank" rel="noopener"><img src="avis-9.jpg" alt="Message d'un membre sur ses gains" loading="lazy"/></a><a href="avis-11.jpg" target="_blank" rel="noopener"><img src="avis-11.jpg" alt="Trades du canal en gain" loading="lazy"/></a><a href="avis-12.jpg" target="_blank" rel="noopener"><img src="avis-12.jpg" alt="+12,97 % sur la journée" loading="lazy"/></a><a href="avis-1.jpg" target="_blank" rel="noopener"><img src="avis-1.jpg" alt="Échange avec un membre après un trade" loading="lazy"/></a><a href="avis-2.jpg" target="_blank" rel="noopener"><img src="avis-2.jpg" alt="Résultats d'un membre sur son compte" loading="lazy"/></a><a href="avis-5.jpg" target="_blank" rel="noopener"><img src="avis-5.jpg" alt="Messages de membres : que du love" loading="lazy"/></a><a href="avis-6.jpg" target="_blank" rel="noopener"><img src="avis-6.jpg" alt="Messages de membres : la force" loading="lazy"/></a><a href="avis-noah-cert.jpg" target="_blank" rel="noopener"><img src="avis-noah-cert.jpg" alt="Certificat de financement 100k de Noah" loading="lazy"/></a><a href="avis-dave.jpg" target="_blank" rel="noopener"><img src="avis-dave.jpg" alt="Certificat de compte financé de Dave" loading="lazy"/></a></div>
+      <p class="hint">Résultats individuels, ils ne garantissent pas les tiens.</p>
+
+      <div class="note gold"><b>La DHA n'est pas pour tout le monde.</b> Je préfère un petit groupe de personnes vraiment motivées. C'est pour ça qu'il y a une candidature puis un échange avant de rejoindre : pour voir ensemble si c'est fait pour toi.</div>
+
+      <div class="cta">
+        <a class="btn gold full" id="cta-cand" href="dha-candidature.html?src=ebook">🚀 POSER MA CANDIDATURE</a>
+        <p>3 minutes · tes infos sont déjà remplies · réponse rapide sur WhatsApp</p>
+      </div>
+    </div>
+
+    <p class="warn">Contenu pédagogique, ce n'est pas un conseil en investissement. Le trading de CFD comporte un risque élevé de perte en capital : n'investis que ce que tu peux te permettre de perdre. Les résultats passés ne garantissent pas les résultats futurs.<br><br>DHA — Digital Hustler Academy</p>
+  </section>
+</main>
+
+<div class="sticky" id="sticky"><a class="btn gold" href="dha-candidature.html?src=ebook">🚀 POSER MA CANDIDATURE</a></div>
+
+<script>
+var SB_URL = 'https://kdetwppxsfoagyndrlzr.supabase.co';
+var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtkZXR3cHB4c2ZvYWd5bmRybHpyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzcyMzM3NjQsImV4cCI6MjA5MjgwOTc2NH0.OodaFQKEHcncDYdO6uM121NAUbyxD4UxpptSjzzZOi0';
+function rpc(fn, body){ return fetch(SB_URL + '/rest/v1/rpc/' + fn, { method:'POST', keepalive:true, headers:{ 'apikey':SB_KEY, 'Authorization':'Bearer '+SB_KEY, 'Content-Type':'application/json' }, body: JSON.stringify(body) }); }
+function lsGet(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
+function lsSet(k,v){ try { localStorage.setItem(k,v); } catch(e){} }
+var prov = 'ebook'; try { var s = new URLSearchParams(location.search).get('src'); if (s) prov = 'ebook · ' + s; } catch(e){}
+
+/* ─── Formulaire ─── */
+(function(){
+  var IND = [['🇫🇷 +33','33',9,1],['🇬🇵 +590','590',9,1],['🇲🇶 +596','596',9,1],['🇬🇫 +594','594',9,1],['🇷🇪 +262','262',9,1],['🇧🇪 +32','32',[8,9],1],['🇨🇭 +41','41',9,1],['🇱🇺 +352','352',[6,11],0],['🇨🇦 +1','1',10,0],['🇲🇦 +212','212',9,1],['🇩🇿 +213','213',9,1],['🇹🇳 +216','216',8,0],['🇸🇳 +221','221',9,0],['🇨🇮 +225','225',10,0],['🇨🇲 +237','237',9,0],['🇨🇩 +243','243',9,1],['🌍 Autre','',0,0]];
+  var gi = document.getElementById('g-indic'), gt = document.getElementById('g-tel'), gok = document.getElementById('g-telok');
+  gi.innerHTML = IND.map(function(x,i){ return '<option value="'+i+'">'+x[0]+'</option>'; }).join('');
+  var MODE = 'WhatsApp', SEXE = '';
+  document.getElementById('g-sexe').addEventListener('click', function(e){ var b = e.target.closest('button'); if(!b) return; SEXE = b.getAttribute('data-v'); [].forEach.call(this.querySelectorAll('button'), function(x){ x.setAttribute('aria-pressed', x===b ? 'true' : 'false'); }); document.getElementById('ge-sexe').textContent = ''; document.getElementById('g-prenom').focus(); });
+  document.getElementById('g-swap').addEventListener('click', function(){ MODE = MODE==='Téléphone' ? 'WhatsApp' : 'Téléphone'; var sms = MODE==='Téléphone'; document.getElementById('g-tell').textContent = sms ? 'Ton numéro (SMS)' : 'Ton WhatsApp'; this.textContent = sms ? 'Mettre plutôt mon WhatsApp' : 'Pas de WhatsApp ? Je préfère les SMS'; gt.focus(); });
+  document.getElementById('g-prenom').addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); gt.focus(); } });
+  document.getElementById('g-prenom').addEventListener('input', function(){ document.getElementById('ge-prenom').textContent=''; });
+  function telCheck(){
+    var d = gt.value.trim().replace(/[^\d+]/g,''), x = IND[+gi.value];
+    if(/^(\+|00)/.test(d)){ var n = d.replace(/^\+|^00/,''); return n.length>=8 && n.length<=15 ? '+'+n : null; }
+    if(!x[1]) return null;
+    var nat = d.replace(/\D/g,''); if(x[3]) nat = nat.replace(/^0/,'');
+    var ok = Array.isArray(x[2]) ? (x[2][1]>x[2][0]+1 ? nat.length>=x[2][0]&&nat.length<=x[2][1] : x[2].indexOf(nat.length)>-1) : nat.length===x[2];
+    if(ok && x[1]==='33' && !/^[1-79]/.test(nat)) ok = false;
+    return ok ? '+'+x[1]+nat : null;
+  }
+  function telLive(){ var v = telCheck(); gt.classList.toggle('good', !!v); if(v){ gt.classList.remove('bad'); document.getElementById('ge-contact').textContent=''; } gok.textContent = v ? '✓ Numéro valide' : ''; }
+  gt.addEventListener('input', telLive);
+  document.getElementById('g-sit').addEventListener('change', function(){ document.getElementById('ge-sit').textContent=''; });
+  gi.addEventListener('change', function(){ var x = IND[+gi.value]; gt.placeholder = x[1] ? (x[3]?'06 12 34 56 78':'Ton numéro') : '+indicatif et numéro'; telLive(); });
+
+  document.getElementById('gate-f').addEventListener('submit', function(e){
+    e.preventDefault();
+    var pr = document.getElementById('g-prenom').value.trim(), s = document.getElementById('g-sit').value, tel = telCheck(), bad = false;
+    document.getElementById('ge-sexe').textContent = SEXE ? '' : 'Choisis une réponse.'; if(!SEXE) bad = true;
+    document.getElementById('ge-prenom').textContent = pr ? '' : 'Indique ton prénom.'; if(!pr) bad = true;
+    if(!tel){ document.getElementById('ge-contact').textContent = 'Numéro invalide. Ex : 06 12 34 56 78. Numéro étranger : change le pays à gauche ou écris l\'indicatif (+…).'; gt.classList.add('bad'); bad = true; }
+    document.getElementById('ge-sit').textContent = s ? '' : 'Choisis ta situation.'; if(!s) bad = true;
+    if(bad) return;
+    var btn = document.getElementById('g-go'); btn.disabled = true; btn.textContent = 'Un instant…';
+    var fin = function(){
+      lsSet('dha_ebook_ok','1'); lsSet('dha_ebook_prenom', pr);
+      lsSet('dha_lead', JSON.stringify({prenom:pr, canal:MODE, valeur:tel, situation:s, sexe:SEXE}));
+      debloquer(pr, true);
+    };
+    try { rpc('dha_vsl_lead_add', { p_prenom:pr, p_telephone:tel, p_email:null, p_source:String(prov).slice(0,80), p_canal:MODE, p_situation:s, p_origine:'ebook', p_sexe:SEXE })
+      .then(function(r){ return r.json(); }).then(function(d){ if(d && d.id) lsSet('dha_ebook_id', d.id); }).catch(function(){}).then(fin);
+    } catch(err){ fin(); }
+  });
+})();
+
+/* ─── Déblocage + suivi de lecture ─── */
+function debloquer(prenom, scroll){
+  document.getElementById('gatebox').innerHTML = '<div class="gdone"><b>✅ C\'est débloqué' + (prenom ? ', ' + String(prenom).replace(/[<>&"]/g,'') : '') + ' !</b><span style="color:var(--dim)">Bonne lecture. Prends ton temps, c\'est fait pour être relu.</span><br><a class="btn" href="#intro" style="margin-top:14px">📖 Commencer la lecture</a></div>';
+  document.getElementById('livre').hidden = false;
+  suivre();
+  if(scroll) setTimeout(function(){ document.getElementById('intro').scrollIntoView({behavior:'smooth'}); }, 150);
+}
+var suivi = false;
+function suivre(){
+  if(suivi) return; suivi = true;
+  var secs = [].slice.call(document.querySelectorAll('#livre [data-ch]')), N = secs.length, max = -1, envoye = 0, lid = lsGet('dha_ebook_id');
+  var bar = document.getElementById('prog'), sticky = document.getElementById('sticky'), dha = document.getElementById('dha');
+  function onScroll(){
+    var l = document.getElementById('livre'), r = l.getBoundingClientRect(), h = l.offsetHeight - innerHeight;
+    var p = Math.max(0, Math.min(1, -r.top / (h > 0 ? h : 1)));
+    bar.style.width = (p*100).toFixed(1) + '%';
+    var dr = dha.getBoundingClientRect();
+    sticky.classList.toggle('on', r.top < 0 && dr.top > innerHeight * 0.6);
+    secs.forEach(function(s, i){ if(s.getBoundingClientRect().top < innerHeight * 0.6 && i > max) max = i; });
+    var pct = max < 0 ? 0 : Math.round((max + 1) / N * 100);
+    if(lid && pct >= envoye + 10){ envoye = pct; try { rpc('dha_vsl_lead_vu', { p_id: lid, p_pct: pct }).catch(function(){}); } catch(e){} }
+  }
+  addEventListener('scroll', onScroll, {passive:true}); onScroll();
+}
+if(lsGet('dha_ebook_ok') === '1') debloquer(lsGet('dha_ebook_prenom'), false);
+
+/* ─── Calculateur de risque ─── */
+(function(){
+  if(!document.getElementById('c-cap')) return;
+  var cap = document.getElementById('c-cap'), pct = document.getElementById('c-pct'), out = document.getElementById('c-out'), ser = document.getElementById('c-ser');
+  function maj(){
+    var c = parseFloat(cap.value) || 0, p = parseFloat(pct.value) || 0, m = c * p / 100;
+    out.textContent = m.toLocaleString('fr-FR', {maximumFractionDigits:2}) + ' €';
+    var reste = c * Math.pow(1 - p/100, 10);
+    ser.textContent = c > 0 && p > 0 && p < 100 ? 'Après 10 pertes de suite, il te resterait ' + Math.round(reste).toLocaleString('fr-FR') + ' € (' + Math.round(reste / c * 100) + ' % de ton capital).' : '';
+  }
+  cap.addEventListener('input', maj); pct.addEventListener('input', maj); maj();
+})();
+
+/* ─── Plus de résultats ─── */
+(function(){ var b = document.getElementById('plus-res'), g = document.getElementById('res-all'); if(!b) return;
+  b.addEventListener('click', function(){ var o = g.hidden; g.hidden = !o; b.setAttribute('aria-expanded', o ? 'true' : 'false'); b.textContent = o ? 'Masquer les résultats' : '📈 Voir plus de résultats'; });
+})();
+/* ─── Quiz ─── */
+(function(){
+  var Q = [
+    { q:'Tu penses que le prix de l\'or va baisser. Que fais-tu ?', o:['J\'attends qu\'il remonte pour acheter','Je vends (SELL)','Je ne peux rien faire, on gagne seulement à la hausse'], b:1, e:'En vendant (SELL), tu gagnes si le prix baisse. On peut gagner à la hausse comme à la baisse.' },
+    { q:'Ton compte fait 2 000 €. Avec la règle du 1 %, combien tu risques au maximum sur un trade ?', o:['200 €','20 €','2 €'], b:1, e:'1 % de 2 000 €, c\'est 20 €. C\'est ta perte maximale, fixée avec ton Stop Loss avant d\'entrer.' },
+    { q:'Une bougie a une longue mèche en haut. Qu\'est-ce que ça veut dire ?', o:['Le prix a essayé de monter mais a été repoussé','Les acheteurs ont dominé toute la période','Le marché était fermé'], b:0, e:'C\'est un rejet : les vendeurs ont repoussé le prix vers le bas.' },
+    { q:'Tu viens d\'enchaîner 2 pertes dans la journée. Quelle est la bonne réaction ?', o:['Doubler le lot pour te refaire','Prendre plein de petits trades','Arrêter pour aujourd\'hui'], b:2, e:'Vouloir se refaire, c\'est du revenge trading. Le marché sera encore là demain.' }
+  ];
+  var box = document.getElementById('qz'), bons = 0, faits = 0;
+  box.innerHTML = Q.map(function(x, i){ return '<div class="qz" data-i="'+i+'"><p class="q">'+(i+1)+'. '+x.q+'</p><div class="opts">'+x.o.map(function(o, j){ return '<button type="button" data-j="'+j+'">'+o+'</button>'; }).join('')+'</div><div class="fb" aria-live="polite"></div></div>'; }).join('');
+  box.addEventListener('click', function(e){
+    var b = e.target.closest('button'); if(!b) return; var c = b.closest('.qz'); if(c.dataset.done) return;
+    var x = Q[+c.dataset.i], j = +b.dataset.j; c.dataset.done = '1'; faits++;
+    [].forEach.call(c.querySelectorAll('button'), function(btn, k){ btn.disabled = true; if(k === x.b) btn.classList.add('ok'); else if(k === j) btn.classList.add('ko'); });
+    if(j === x.b) bons++;
+    c.querySelector('.fb').innerHTML = (j === x.b ? '<b style="color:var(--green)">Bien vu.</b> ' : '<b style="color:var(--red)">Pas tout à fait.</b> ') + x.e;
+    if(faits === Q.length) document.getElementById('qz-score').textContent = 'Ton score : ' + bons + '/' + Q.length + (bons === Q.length ? ' 🔥 Tu as les bases.' : ' · Relis les chapitres concernés, c\'est fait pour ça.');
+  });
+})();
+</script>
+</body>
+</html>
