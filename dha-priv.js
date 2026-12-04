@@ -54,7 +54,7 @@
     [].forEach.call(document.querySelectorAll('a[href*="vantagemarkets.com"]'), function (a) {
       if (a.closest('.pv-box')) return;
       var lien = a.href;
-      var petit = a.closest('.sticky') || a.classList.contains('mini-btn');
+      var petit = a.closest('.sticky');
       if (petit) return;
       var n = document.createElement('div'); n.className = 'pv-note'; n.setAttribute('role', 'note');
       n.innerHTML = '🕶️ <b>Si le lien ne marche pas, ouvre-le en navigation privée.</b>' +
