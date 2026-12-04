@@ -637,6 +637,7 @@ footer{text-align:center;font-family:'Chakra Petch',sans-serif;font-size:11px;le
   (function(){
     var L=null; try{L=JSON.parse(localStorage.getItem('dha_lead')||'null');}catch(e){}
     if(!L)return;
+    if(L.sexe==='Homme'||L.sexe==='Femme') preselect('sexe',L.sexe);
     if(L.prenom){var fp=document.getElementById('f-prenom'); if(fp&&!fp.value)fp.value=String(L.prenom).slice(0,40);}
     var SIT={'Étudiant':'Étudiant(e)','Étudiant en alternance':'Étudiant(e) en alternance','Salarié':'Salarié(e)','Autre':'Autre'};
     if(SIT[L.situation]) preselect('situation',SIT[L.situation]);
