@@ -388,6 +388,18 @@ input[type=range]{padding:0;border:0;accent-color:var(--gain)}
 .tools .card{border:0;padding:0;background:transparent;box-shadow:none}
 .cmsg{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
 .cmsg textarea{font-size:14.5px;line-height:1.45}
+.prow2.selmode{cursor:pointer}
+.prow2.selon{border-color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.prow2.selmode .pr-det,.prow2.selmode .pr-chat,.prow2.selmode .pr-rev{pointer-events:none;opacity:.45}
+.sel-box{width:26px;height:26px;border-radius:8px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:800;flex-shrink:0;color:var(--on-ink)}
+.selon .sel-box{background:var(--ink);border-color:var(--ink)}
+#selbar{display:none}
+#selbar.on{display:grid;gap:10px;position:fixed;left:50%;transform:translateX(-50%);bottom:20px;z-index:40;width:min(560px,calc(100% - 24px));padding:12px 14px;border-radius:16px;background:var(--surface);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.sb-top{display:flex;align-items:center;gap:10px}.sb-top b{flex:1}
+.sb-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+body.has-selbar .fab{display:none}
+body.has-selbar .plist{padding-bottom:140px}
+@media (max-width:860px){#selbar.on{bottom:calc(76px + env(safe-area-inset-bottom,0px))}}
 .jr-l{all:unset;flex:1;font-weight:600;cursor:pointer}
 .jf-m{display:grid;gap:6px}
 .jf-ask{margin:0 0 2px;font-size:13.5px;font-weight:600}
@@ -2046,11 +2058,13 @@ function xpValidate(){
 
 /* ---------- vue : prospects perdus ---------- */
 function skelLost(){
-  return '<div class="stack"><button type="button" class="btn small" data-act="tab" data-tab="prospects" style="align-self:flex-start">← Retour aux prospects</button><section class="card"><p class="sub" style="margin:0 0 6px">Les prospects marqués « Perdu » sortent de la liste Prospects et arrivent ici. Pour en relancer un, clique sur « Modifier l\'étape » et choisis l\'étape où il en est.</p><div class="plist" id="lostlist"></div></section></div>';
+  return '<div class="stack"><button type="button" class="btn small" data-act="tab" data-tab="prospects" style="align-self:flex-start">← Retour aux prospects</button><section class="card"><p class="sub" style="margin:0 0 6px">Les prospects marqués « Perdu » sortent de la liste Prospects et arrivent ici. Pour en relancer plusieurs, touche « Sélectionner » puis « Déplacer ».</p><div style="margin:6px 0 10px"><button type="button" class="btn small" data-act="sel-on" id="lostSel">☑️ Sélectionner</button></div><div class="plist" id="lostlist"></div></section></div>';
 }
 function paintLost(){
   if(!$('#lostlist')) return;
   var list = S.prospects.filter(function(p){ return p.status==='perdu'; }).sort(function(a,b){ return (b.lostAt||0)-(a.lostAt||0); });
+  SEL.vis = list.map(function(p){ return p.id; }); paintSelBar();
+  var ls = $('#lostSel'); if(ls){ ls.textContent = SEL.on ? '✓ Sélection en cours' : '☑️ Sélectionner'; ls.className = 'btn small'+(SEL.on?' primary':''); }
   $('#lostlist').innerHTML = list.length ? list.map(function(p){
     var why = '<div class="p-note"><b>Perdu</b>'+(p.lostAt?' le '+dShort(p.lostAt):'')+(p.lostReason?' · '+esc(p.lostReason):'')+'</div>';
     return prow(p).replace('</article>', why+'</article>');
@@ -2559,7 +2573,7 @@ function paintProspects(){
   }).join('')+'</div>';
   var list = openProspects.filter(function(p){ return matches(p, null); });
   var nLost = S.prospects.filter(function(p){ return p.status==='perdu'; }).length;
-  h += '<div class="fbar"><span class="fcount">'+list.length+' prospect'+(list.length>1?'s':'')+(active||S.funnelView?' avec ces filtres':'')+'</span><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'+(nLost?'<button type="button" class="iconbtn" data-act="tab" data-tab="perdus">🚫 Voir les perdus ('+nLost+')</button>':'')
+  h += '<div class="fbar"><span class="fcount">'+list.length+' prospect'+(list.length>1?'s':'')+(active||S.funnelView?' avec ces filtres':'')+'</span><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'+'<button type="button" class="btn small'+(SEL.on?' primary':'')+'" data-act="sel-on">'+(SEL.on?'✓ Sélection en cours':'☑️ Sélectionner')+'</button>'+(nLost?'<button type="button" class="iconbtn" data-act="tab" data-tab="perdus">🚫 Voir les perdus ('+nLost+')</button>':'')
     +(active?'<button type="button" class="iconbtn" data-act="pf-clear">Effacer les filtres</button>':'')
     +'<label for="psort" class="sr">Trier</label><select id="psort">'+[['recent','Plus récents d\'abord'],['old','Plus anciens d\'abord'],['launch','Lancement le plus proche'],['touch','Sans contact depuis le plus longtemps']].map(function(o){ return '<option value="'+o[0]+'"'+(S.sort===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></span></div>';
   $('#pchips').innerHTML = h;
@@ -2576,6 +2590,7 @@ function paintProspects(){
     $('#plist').innerHTML = '<div class="empty">'+(S.prospects.length ? 'Aucun prospect ne correspond à ce filtre.' : 'Aucun prospect pour le moment. Quand quelqu\'un répond à un DM, ajoute son pseudo ci-dessus.')+'</div>';
     return;
   }
+  SEL.vis = list.map(function(p){ return p.id; }); paintSelBar();
   var shown = list.slice(0, S.limit);
   $('#plist').innerHTML = shown.map(prow).join('') + (list.length>shown.length ? '<div style="padding-top:14px;text-align:center"><button type="button" class="btn" data-act="more">Afficher '+Math.min(60,list.length-shown.length)+' de plus</button></div>' : '');
 }
@@ -2632,8 +2647,9 @@ var NET_IC = {Instagram:'📸', TikTok:'🎵'};
 function prow2(p, revBtn, fu, due){
   var e = prospectEtat(p), url = contactUrl(p);
   var bulle = url ? '<a class="pr-chat" href="'+esc(url)+'" target="_blank" rel="noopener" aria-label="Écrire à @'+esc(p.handle)+' sur '+esc(p.platform||'le réseau')+'">💬</a>' : '';
-  return '<article class="prow prow2">'
-    + '<div class="pr-top"><button type="button" class="pr-name" data-act="details-p" data-id="'+esc(p.id)+'"><b>'+(p.prenom?esc(p.prenom):'<span class="sub">Sans prénom</span>')+'</b><span>@'+esc(p.handle)+'</span></button>'+bulle+'</div>'
+  var sel = SEL.on, on = !!SEL.ids[p.id];
+  return '<article class="prow prow2'+(sel?' selmode':'')+(on?' selon':'')+'"'+(sel?' data-act="sel-t" data-id="'+esc(p.id)+'"':'')+'>'
+    + '<div class="pr-top">'+(sel?'<span class="sel-box" aria-hidden="true">'+(on?'✓':'')+'</span>':'')+'<button type="button" class="pr-name" data-act="'+(sel?'sel-t':'details-p')+'" data-id="'+esc(p.id)+'" '+(sel?'aria-pressed="'+on+'"':'')+'><b>'+(p.prenom?esc(p.prenom):'<span class="sub">Sans prénom</span>')+'</b><span>@'+esc(p.handle)+'</span></button>'+bulle+'</div>'
     + '<div class="pr-tags"><span class="pr-net">'+(NET_IC[p.platform]||'🌐')+' '+esc(p.platform||'Réseau ?')+'</span>'+revBtn.replace('rev-badge','rev-badge pr-rev')+'<span class="pr-st st-'+e[1]+'">'+esc(e[0])+'</span>'
     + (fu && p.status!=='perdu' && p.status!=='close' ? '<span class="badge">À relancer</span>' : due && p.status!=='perdu' && p.status!=='close' ? '<span class="badge">À contacter</span>' : '')+'</div>'
     + '<button type="button" class="pr-det" data-act="details-p" data-id="'+esc(p.id)+'">📝 Détails et note<span aria-hidden="true">›</span></button>'
@@ -2654,6 +2670,72 @@ function setStage(p, stage){
     n.status = stage; n.lostAt = null; n.lostStage = null;
   }
   return n;
+}
+/* ---------- sélection multiple de prospects ---------- */
+var SEL = {on:false, ids:{}, vis:[]};
+function selIds(){ return Object.keys(SEL.ids).filter(function(id){ return S.prospects.some(function(p){ return p.id===id; }); }); }
+function paintSelBar(){
+  var bar = $('#selbar');
+  if(!bar){ bar = document.createElement('div'); bar.id = 'selbar'; bar.setAttribute('role','toolbar'); bar.setAttribute('aria-label','Actions sur la sélection'); document.body.appendChild(bar); }
+  var show = SEL.on && (S.tab==='prospects' || S.tab==='perdus');
+  if(!show){ bar.className = ''; bar.innerHTML = ''; document.body.classList.remove('has-selbar'); return; }
+  var n = selIds().length, tous = SEL.vis.length && SEL.vis.every(function(id){ return SEL.ids[id]; });
+  document.body.classList.add('has-selbar'); bar.className = 'on';
+  bar.innerHTML = '<div class="sb-top"><b>'+n+' sélectionné'+(n>1?'s':'')+'</b><button type="button" class="iconbtn" data-act="sel-all">'+(tous?'Tout décocher':'Tout sélectionner ('+SEL.vis.length+')')+'</button><button type="button" class="iconbtn" data-act="sel-off">Annuler</button></div>'
+    + '<div class="sb-acts"><button type="button" class="btn primary" data-act="sel-move"'+(n?'':' disabled')+'>↪︎ Déplacer</button><button type="button" class="btn danger" data-act="sel-del"'+(n?'':' disabled')+'>🗑️ Supprimer</button></div>';
+}
+var SEL_DEST = [['reponse','💬','Réponse'],['call','📅','Call booké'],['held','📞','Call fait'],['launch','🚀','Lancement programmé'],['close','🎓','Client'],['perdu','❌','Perdu']];
+function selNoms(ids){ var L = ids.map(function(id){ var p = S.prospects.filter(function(x){ return x.id===id; })[0]; return p ? (p.prenom||'@'+p.handle) : ''; }).filter(Boolean); return L.slice(0,6).join(', ')+(L.length>6?' et '+(L.length-6)+' autres':''); }
+function openSelMove(dest){
+  var ids = selIds(); if(!ids.length) return;
+  var h = '<h2 id="dlgTitle">Déplacer '+ids.length+' prospect'+(ids.length>1?'s':'')+'</h2><p class="sub" style="margin:0">'+esc(selNoms(ids))+'</p>';
+  if(!dest){
+    h += '<div class="qk-grid">'+SEL_DEST.map(function(d){ return '<button type="button" class="qk-tile" data-act="sel-dest" data-v="'+d[0]+'"><span class="qk-ic">'+d[1]+'</span><b>'+d[2]+'</b></button>'; }).join('')+'</div>';
+    openDlg('<div class="dlg-body">'+h+'</div><div class="dlg-foot"><span></span><div class="r"><button type="button" class="btn" data-act="close">Annuler</button></div></div>');
+    return;
+  }
+  var D = SEL_DEST.filter(function(d){ return d[0]===dest; })[0];
+  h += '<p style="margin:0">Vers <b>'+D[1]+' '+D[2]+'</b></p>';
+  if(dest==='launch') h += '<div><label for="smD">Date du lancement</label><input id="smD" type="date" value="'+ymd(Date.now()+7*DAY)+'"></div>';
+  if(dest==='perdu') h += '<div><label for="smR">Motif du refus</label><select id="smR">'+opts(LOST,'')+'</select><input id="smR2" style="margin-top:8px" autocomplete="off" placeholder="Précise si tu veux"></div>';
+  if(dest==='close') h += '<p class="note" style="margin:0">Une fiche client est créée pour chacun. Pense à y noter l\'offre et le prix pour que ton chiffre d\'affaires soit juste.</p>';
+  openDlg('<div class="dlg-body">'+h+'</div><div class="dlg-foot"><button type="button" class="btn" data-act="sel-move">← Autre étape</button><div class="r"><button type="button" class="btn primary" data-act="sel-go" data-v="'+dest+'">Confirmer</button></div></div>');
+}
+function selGo(dest){
+  var ids = selIds(), now = Date.now(), jobs = [];
+  var date = dest==='launch' && $('#smD') && $('#smD').value ? fromYmd($('#smD').value) : now+7*DAY;
+  var motif = ''; if(dest==='perdu'){ var m1 = ($('#smR')||{}).value, m2 = (($('#smR2')||{}).value||'').trim(); motif = m2 ? (m1 && m1!=='Autre' ? m1+' · '+m2 : m2) : (m1||''); }
+  ids.forEach(function(id){
+    var p = S.prospects.filter(function(x){ return x.id===id; })[0]; if(!p) return;
+    var n;
+    if(dest==='launch'){ n = STAGES.indexOf(p.status)>=3 ? Object.assign({}, p) : setStage(p, 'held'); n.launchAt = date; n.launchSetAt = now; }
+    else n = setStage(p, dest);
+    if(dest==='perdu') n.lostReason = motif;
+    if(dest==='close' && !(p.clientId && S.clients.some(function(c){ return c.id===p.clientId; }))){
+      var mm = PLAT.members.filter(function(m){ return normPseudo(m.pseudo)===normPseudo(p.handle); });
+      var c = {id:uid(), name:p.prenom||p.handle, pseudo:(mm.length===1?mm[0].pseudo:''), prospectId:p.id, startAt:now, status:'actif', goal:'', offer:'', price:0, checkins:[], onb:{}, mil:{}, demoGoal:'', rdv:false};
+      n.clientId = c.id; jobs.push(put('clients', c));
+    }
+    jobs.push(put('prospects', n));
+  });
+  var D = SEL_DEST.filter(function(d){ return d[0]===dest; })[0];
+  closeDlg();
+  Promise.all(jobs).then(function(){ toast('✓ '+ids.length+' prospect'+(ids.length>1?'s':'')+' → '+D[2]+(dest==='close'?' (complète leurs fiches dans Membres)':'')); SEL.ids = {}; SEL.on = false; schedule(); }).catch(function(e){ toast(errCopy(e)); });
+}
+function openSelDel(){
+  var ids = selIds(); if(!ids.length) return;
+  openDlg('<div class="dlg-body"><h2 id="dlgTitle">Supprimer '+ids.length+' prospect'+(ids.length>1?'s':'')+' ?</h2><p style="margin:0">'+esc(selNoms(ids))+'</p><p class="note" style="margin:0">Ils seront supprimés <b>définitivement</b>, avec leurs notes. Les fiches clients déjà remplies sont gardées.</p></div>'
+    +'<div class="dlg-foot"><button type="button" class="btn" data-act="close">← Non, garder</button><div class="r"><button type="button" class="btn danger" data-act="sel-del-ok">Oui, supprimer '+ids.length+'</button></div></div>');
+}
+function selDelOk(){
+  var ids = selIds(), jobs = [];
+  ids.forEach(function(id){
+    var p = S.prospects.filter(function(x){ return x.id===id; })[0]; if(!p) return;
+    var cl = p.clientId ? S.clients.filter(function(x){ return x.id===p.clientId; })[0] : null;
+    jobs.push(del('prospects', id).then(function(){ return (cl && isEmptyClient(cl)) ? del('clients', cl.id) : null; }));
+  });
+  closeDlg();
+  Promise.all(jobs).then(function(){ toast('🗑️ '+ids.length+' prospect'+(ids.length>1?'s':'')+' supprimé'+(ids.length>1?'s':'')); SEL.ids = {}; SEL.on = false; schedule(); }).catch(function(e){ toast(errCopy(e)); });
 }
 function deleteProspect(id){
   var p = S.prospects.filter(function(x){ return x.id===id; })[0]; if(!p) return;
@@ -3322,7 +3404,7 @@ document.addEventListener('click', function(ev){
   var act = el.getAttribute('data-act'), id = el.getAttribute('data-id');
   var byId = function(list){ return list.filter(function(x){ return x.id===id; })[0]; };
   switch(act){
-    case 'tab': if(el.getAttribute('data-tab')==='more'){ openMore(); break; } closeDlg(); S.tab = el.getAttribute('data-tab'); render(); window.scrollTo(0,0); break;
+    case 'tab': if(el.getAttribute('data-tab')==='more'){ openMore(); break; } closeDlg(); if(SEL.on && ['prospects','perdus'].indexOf(el.getAttribute('data-tab'))<0){ SEL.on = false; SEL.ids = {}; } S.tab = el.getAttribute('data-tab'); render(); window.scrollTo(0,0); break;
     case 'period': S.period = el.getAttribute('data-v'); render(); break;
     case 'gper': S.goalPer = el.getAttribute('data-v'); S.weekOffset = S.goalPer==='lweek' ? -1 : 0; render(); break;
     case 'sper': S.statPer = el.getAttribute('data-v'); render(); break;
@@ -3464,6 +3546,15 @@ document.addEventListener('click', function(ev){
       safe(put('prospects', Object.assign({}, rp2, {revenu:nextRev}))).catch(function(){});
       break;
     case 'toggle-steps': S.expandedSteps[id] = !S.expandedSteps[id]; paintProspects(); break;
+    case 'sel-on': SEL.on = !SEL.on; if(!SEL.on) SEL.ids = {}; schedule(); break;
+    case 'sel-off': SEL.on = false; SEL.ids = {}; schedule(); break;
+    case 'sel-t': if(SEL.ids[id]) delete SEL.ids[id]; else SEL.ids[id] = 1; schedule(); break;
+    case 'sel-all': var tous0 = SEL.vis.length && SEL.vis.every(function(x){ return SEL.ids[x]; }); if(tous0) SEL.ids = {}; else SEL.vis.forEach(function(x){ SEL.ids[x] = 1; }); schedule(); break;
+    case 'sel-move': openSelMove(); break;
+    case 'sel-dest': openSelMove(el.getAttribute('data-v')); break;
+    case 'sel-go': selGo(el.getAttribute('data-v')); break;
+    case 'sel-del': openSelDel(); break;
+    case 'sel-del-ok': selDelOk(); break;
     case 'del-p':
       if(el.getAttribute('data-armed')){ deleteProspect(id); }
       else { el.setAttribute('data-armed','1'); el.textContent = 'Confirmer'; clearTimeout(armT); armT = setTimeout(function(){ el.removeAttribute('data-armed'); el.textContent = 'Supprimer'; }, 4000); }
