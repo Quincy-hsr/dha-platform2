@@ -736,7 +736,7 @@ function connectCloud(db){
     S.relances = snap.exists ? snap.data() : {}; schedule();
   }, function(){});
   db.doc('admin/objectif').onSnapshot(function(snap){
-    S.objectif = snap.exists ? snap.data() : null; schedule();
+    S.objectif = snap.exists ? snap.data() : null; objRoll(); schedule();
   }, function(){});
   schedule();
 }
@@ -1184,6 +1184,7 @@ function paintHome(){
   else if(reste<0) m += '<span class="late">Terminé</span>, il manquait '+fmtN(c-v);
   else m += 'il reste <b>'+fmtN(c-v)+'</b> en <b>'+reste+' jour'+(reste>1?'s':'')+'</b>';
   if(o.defaut) m += ' · exemple : clique sur « Modifier » pour mettre le tien';
+  if(o.precedent && o.precedent.fin < o.debut) m += '<br><span class="sub">Mois dernier : '+fmtN(o.precedent.valeur)+' / '+fmtN(o.precedent.cible)+'</span>';
   $('#hobj').innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span class="objk">🎯 Objectif du moment</span><button type="button" class="btn small" data-act="obj-edit">Modifier</button></div>'
     +'<div class="objt">'+esc(o.titre||'Mon objectif')+'</div>'
     +'<div class="objn"><b>'+fmtN(v)+'</b><span class="of">/ '+fmtN(c)+(OBJ_UNIT[o.type]?' '+OBJ_UNIT[o.type]:'')+'</span><span class="pc">'+pc+'&nbsp;%</span></div>'
@@ -1200,10 +1201,15 @@ function paintHome(){
   var callsTot = S.prospects.filter(function(p){ return p.heldAt; }).length;
   var aFaire = S.prospects.filter(function(p){ return p.status==='call'; });
   var dernier = S.prospects.filter(function(p){ return p.heldAt; }).sort(function(a,b){ return b.heldAt-a.heldAt; })[0];
-  $('#htiles').innerHTML = tile('clients','🎓','Clients',fmtN(actifs), (function(){ var r = S.clients.filter(function(c){ return c.status!=='perdu'; }).reduce(function(t,c){ return t+remainingOf(c); },0); return r>0 ? '<b>'+euro(r)+' à encaisser</b>' : fmtN(S.clients.length)+' au total'; })())
-    + tile('prospects','💬','Prospects',fmtN(openP),'en cours')
-    + tile('launches','🚀','Lancements programmés',fmtN(lanc.length), proch ? 'prochain le '+dShort(proch.launchAt) : 'aucun à venir')
-    + tile('cand','📝','Candidatures reçues', CAND.ok ? fmtN(CAND.list.length) : '—', nouv ? '<b>'+nouv+' à traiter</b>' : 'tout est traité')
+  var mA = new Date(); mA.setDate(1); mA.setHours(0,0,0,0); var mT = mA.getTime();
+  var cliMois = signes().filter(function(c){ return (c.startAt||0)>=mT; }).length;
+  var proMois = S.prospects.filter(function(p){ return (p.dmAt||p.repliedAt||0)>=mT; }).length;
+  var lanMois = lanc.filter(function(p){ return p.launchAt>=mT; }).length;
+  var canMois = CAND.list.filter(function(c){ return new Date(c.created_at).getTime()>=mT; }).length;
+  $('#htiles').innerHTML = tile('clients','🎓','Clients signés ce mois',fmtN(cliMois), (function(){ var r = S.clients.filter(function(c){ return c.status!=='perdu'; }).reduce(function(t,c){ return t+remainingOf(c); },0); return fmtN(actifs)+' actifs'+(r>0 ? ' · <b>'+euro(r)+' à encaisser</b>' : ''); })())
+    + tile('prospects','💬','Nouveaux prospects ce mois',fmtN(proMois),fmtN(openP)+' en cours au total')
+    + tile('launches','🚀','Lancements ce mois',fmtN(lanMois), proch ? 'prochain le '+dShort(proch.launchAt) : 'aucun à venir')
+    + tile('cand','📝','Candidatures ce mois', CAND.ok ? fmtN(canMois) : '—', (CAND.ok ? fmtN(CAND.list.length)+' au total' : '')+(nouv ? ' · <b>'+nouv+' à traiter</b>' : ''))
     + '<button type="button" class="ktile kcalls" data-act="calls-open"><span class="ki" aria-hidden="true">📞</span><span class="kl">Appels</span>'
     + '<span class="kc-row"><span><span class="kv">'+fmtN(callsMois)+'</span><span class="ks">faits ce mois · '+fmtN(callsTot)+' au total</span></span>'
     + '<span class="kc-side">'+(aFaire.length?'<b>'+aFaire.length+' booké'+(aFaire.length>1?'s':'')+' à faire</b>':'aucun call booké')+(dernier?'<br>dernier : '+esc(dernier.prenom||('@'+dernier.handle))+', '+dShort(dernier.heldAt):'')+'</span></span>'
@@ -1272,6 +1278,18 @@ function openObjectif(){
     +'<div class="two"><div><label for="obD">Du</label><input id="obD" type="date" value="'+esc(o.debut)+'"></div><div><label for="obF">Au</label><input id="obF" type="date" value="'+esc(o.fin)+'"></div></div></div>'
     +'<div class="dlg-foot"><span></span><div class="r"><button type="button" class="btn" data-act="close">Annuler</button><button type="button" class="btn primary" data-act="save-obj">Enregistrer</button></div></div>');
   $('#obType').onchange = function(){ $('#obVw').hidden = this.value!=='manuel'; };
+}
+// Objectif sur un mois entier terminé : il repart automatiquement sur le mois en cours (même cible)
+function objRoll(){
+  var o = S.objectif; if(!o || !o.debut || !o.fin) return;
+  var n = new Date(), m0 = ymd(new Date(n.getFullYear(), n.getMonth(), 1).getTime()), m1 = ymd(new Date(n.getFullYear(), n.getMonth()+1, 0).getTime());
+  if(o.fin >= m0) return;
+  var d = ymdToTs(o.debut), dd = new Date(d), finMois = ymd(new Date(dd.getFullYear(), dd.getMonth()+1, 0).getTime());
+  if(dd.getDate()!==1 || o.fin!==finMois) return;
+  var nv = Object.assign({}, o, {debut:m0, fin:m1, precedent:{debut:o.debut, fin:o.fin, valeur:objValeur(o), cible:o.cible}});
+  if(o.type==='manuel') nv.valeur = 0;
+  S.objectif = nv;
+  if(dbh && objRoll.fait!==m0){ objRoll.fait = m0; dbh.doc('admin/objectif').set(nv).catch(function(){}); }
 }
 function saveObjectif(){
   var o = {titre:$('#obT').value.trim(), type:$('#obType').value, cible:Math.floor(Number($('#obC').value)||0), valeur:Math.floor(Number($('#obV').value)||0), debut:$('#obD').value, fin:$('#obF').value};
