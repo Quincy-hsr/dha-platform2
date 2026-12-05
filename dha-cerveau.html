@@ -388,6 +388,18 @@ input[type=range]{padding:0;border:0;accent-color:var(--gain)}
 .tools .card{border:0;padding:0;background:transparent;box-shadow:none}
 .cmsg{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
 .cmsg textarea{font-size:14.5px;line-height:1.45}
+.jr-l{all:unset;flex:1;font-weight:600;cursor:pointer}
+.jf-m{display:grid;gap:6px}
+.jf-ask{margin:0 0 2px;font-size:13.5px;font-weight:600}
+.jf-opt{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);cursor:pointer;margin-top:6px}
+.jf-opt small{display:block;color:var(--muted);font-size:12px}
+.jf-opt.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.jf-r{font-size:12.5px;font-weight:700;white-space:nowrap;color:var(--muted)}.jf-opt.on .jf-r{color:var(--gain)}
+.jf-opt:focus-visible{outline:2px solid var(--focus)}
+.jp-list{display:grid;gap:10px}
+.jp-it{padding:12px;border:1px solid var(--line);border-radius:12px}
+.jp-it small{display:block;color:var(--muted);font-size:12.5px}
+.jp-w{margin-top:8px}
 .jr-say{display:flex;gap:8px;margin:12px 0}
 .jr-say textarea{flex:1;min-width:0;font-size:15px;resize:none}
 .jr-say .btn{align-self:stretch;padding:0 18px}
@@ -3257,7 +3269,8 @@ function saveClient(){
   }
   d.mods = mods;
   var pseudoChanged = (d.pseudo||'') !== (draft.pseudo||'');
-  safe(put('clients', d)).then(function(){ closeDlg(); if(pseudoChanged) loadPlatform(); }).catch(function(){});
+  var nouveau = !S.clients.some(function(x){ return x.id===d.id; }) || !d.prospectId;
+  safe(put('clients', d)).then(function(){ closeDlg(); if(pseudoChanged) loadPlatform(); if(nouveau && !d.prospectId && !d.importe) setTimeout(function(){ proposeLien(d); }, 250); }).catch(function(){});
 }
 function openDebtors(){
   var list = S.clients.filter(function(c){ return c.status!=='perdu' && remainingOf(c)>0; }).sort(function(a,b){ return remainingOf(b)-remainingOf(a); });
@@ -3369,6 +3382,17 @@ document.addEventListener('click', function(ev){
       if(jd<0 && jk!=='dm' && jSum(jrDay(JR.jour), jrDay(JR.jour)+DAY, jk)<=0){ toast('Ceux-là viennent de tes prospects : change leur étape dans Prospects.'); break; }
       safe(jrAdd(jk, jd, JR.jour)).then(function(){ schedule(); }).catch(function(){}); paintJour($('#hjour')); break;
     case 'jr-say': jrPreview(); break;
+    case 'jr-form': jrForm(el.getAttribute('data-k')); break;
+    case 'jr-list': jrList(el.getAttribute('data-k')); break;
+    case 'jf-pick': var xi = el.getAttribute('data-i'); JF.ch = xi==='new' ? 'new' : (JF.M||[])[Number(xi)]; jrPaintMatches(); break;
+    case 'jf-plat': JF.plat = el.getAttribute('data-v'); jrPaintMatches(); break;
+    case 'jf-cplat': JF.cplat = el.getAttribute('data-v'); var hk = ($('#jfT')||{}).value; jrForm('post'); if($('#jfT')) $('#jfT').value = hk||''; break;
+    case 'jf-fmt': JF.fmt = el.getAttribute('data-v'); var hk2 = ($('#jfT')||{}).value; jrForm('post'); if($('#jfT')) $('#jfT').value = hk2||''; break;
+    case 'jf-ok': jrFormOk(); break;
+    case 'jf-anon': var ka = JF.k; closeDlg(); safe(jrAdd(ka, 1, JR.jour)).then(function(){ toast('+1 '+jrLbl(ka,1)+' (sans nom)'); schedule(); }).catch(function(){}); break;
+    case 'jp-pick': var pr0 = JR.pending, it0 = pr0 && pr0.items[Number(el.getAttribute('data-i'))], w0 = it0 && it0.who[Number(el.getAttribute('data-j'))];
+      if(w0){ var xx = el.getAttribute('data-x'); w0.ch = xx==='new' ? 'new' : w0.M[Number(xx)]; paintPreview(); } break;
+    case 'lien-ok': lienOk(Number(el.getAttribute('data-i'))); break;
     case 'jr-go': closeDlg(); S.tab = 'home'; render(); window.scrollTo(0,0); setTimeout(function(){ var t = $('#jrTxt'); if(t) t.focus(); }, 60); break;
     case 'jr-ok': jrApply(); break;
     case 'trk-go': var tg = el.getAttribute('data-v'); if(tg==='copy'){ S.tab = 'clients'; render(); var ct = $('#ctools'); if(ct) ct.open = true; } else { S.tab = 'cand'; CANDF = tg==='leads' ? 'vus' : tg==='ebook' ? 'ebook' : 'nouvelle'; render(); } window.scrollTo(0,0); break;
@@ -3518,6 +3542,7 @@ document.addEventListener('change', function(ev){
 document.addEventListener('input', function(ev){
   if(ev.target && ev.target.id==='pq'){ S.q = ev.target.value; S.limit = 60; paintProspects(); }
   if(ev.target && ev.target.id==='jrTxt'){ JR.txt = ev.target.value; }
+  if(ev.target && ev.target.id==='jfN'){ if(JF.ch==='new') JF.ch = null; jrPaintMatches(); }
   if(ev.target && ev.target.id==='mq'){ S.mq = ev.target.value; paintClients(); }
   if(ev.target && ev.target.id==='xpgS'){ XPG.s = ev.target.value; paintXpg(); }
   if(ev.target && ev.target.id==='aiQ'){ /* rien */ }
@@ -3530,12 +3555,16 @@ document.addEventListener('keydown', function(ev){
 
 /* ---------- Ma journée : une phrase ou des boutons, et tout est rangé ---------- */
 var JR_KEYS = [
-  ['dm','📨','Démarchés','DM envoyés'],
-  ['rep','💬','Réponses','prospects qui ont répondu'],
-  ['book','📅','Calls bookés',''],
-  ['fait','📞','Calls faits',''],
-  ['cli','🎓','Clients signés','']
+  ['post','🎬','Posts publiés'],
+  ['dm','📨','Messages envoyés'],
+  ['book','📅','Calls bookés'],
+  ['pres','💬','Présentations par message'],
+  ['fait','📞','Calls faits'],
+  ['cli','🎓','Clients signés'],
+  ['launch','🚀','Lancements programmés'],
+  ['refus','❌','Refus']
 ];
+var JR_NOM = {book:1, pres:1, fait:1, cli:1, launch:1, refus:1};
 var JR = {jour:0, txt:''};
 function jrDay(off){ var d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()+(off||0)); return d.getTime(); }
 function jrDoc(t){ return S.journal.filter(function(j){ return j.id==='j'+ymd(t); })[0] || {id:'j'+ymd(t), date:t}; }
@@ -3543,19 +3572,29 @@ function jSum(a, b, k){ return S.journal.reduce(function(t,j){ var d = Number(j.
 function jrCount(k, a, b){
   var inr = function(t){ t = Number(t)||0; return t>=a && t<b; };
   if(k==='dm') return sumLogs(S.dmlogs.filter(function(l){ return inr(l.date); }));
-  var f = {rep:'repliedAt', book:'callAt', fait:'heldAt', cli:'wonAt'}[k];
-  return S.prospects.filter(function(p){ return inr(p[f]); }).length + jSum(a, b, k);
+  if(k==='post') return S.content.filter(function(c){ return inr(c.date); }).length;
+  var P = S.prospects, n = 0;
+  if(k==='book') n = P.filter(function(p){ return inr(p.callAt) && p.heldVia!=='message'; }).length;
+  else if(k==='pres') n = P.filter(function(p){ return inr(p.presAt); }).length;
+  else if(k==='fait') n = P.filter(function(p){ return inr(p.heldAt) && p.heldVia!=='message'; }).length;
+  else if(k==='cli') n = P.filter(function(p){ return inr(p.wonAt); }).length;
+  else if(k==='launch') n = P.filter(function(p){ return inr(p.launchSetAt); }).length;
+  else if(k==='refus') n = P.filter(function(p){ return inr(p.lostAt); }).length;
+  else if(k==='rep') n = P.filter(function(p){ return inr(p.repliedAt); }).length;
+  return n + jSum(a, b, k);
 }
 function paintJour(box){
   if(!box) return;
   var a = jrDay(JR.jour), b = a + DAY;
   var foc = document.activeElement && document.activeElement.id==='jrTxt';
   if(!foc) box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">📝 Ma journée</h2><div class="seg" role="group" aria-label="Jour"><button type="button" data-act="jr-jour" data-v="0" aria-pressed="'+(JR.jour===0)+'">Aujourd\'hui</button><button type="button" data-act="jr-jour" data-v="-1" aria-pressed="'+(JR.jour===-1)+'">Hier</button></div></div>'
-    + '<div class="jr-say"><textarea id="jrTxt" rows="2" placeholder="Dis-moi ta journée, ex : 40 DM insta, 6 réponses, call fait avec @lucas, closé @ines">'+esc(JR.txt)+'</textarea><button type="button" class="btn primary" data-act="jr-say">OK</button></div>'
+    + '<div class="jr-say"><textarea id="jrTxt" rows="2" placeholder="Ou écris tout d\'un coup : 40 messages, call booké avec Dylan, refus Hugo trop cher">'+esc(JR.txt)+'</textarea><button type="button" class="btn primary" data-act="jr-say">OK</button></div>'
     + '<div class="jr-grid" id="jrGrid"></div>';
   $('#jrGrid').innerHTML = JR_KEYS.map(function(k){
-    var v = jrCount(k[0], a, b), step = k[0]==='dm' ? 5 : 1;
-    return '<div class="jr-row"><span class="jr-ic">'+k[1]+'</span><span class="jr-l">'+k[2]+'</span><button type="button" class="jr-b" data-act="jr-pm" data-k="'+k[0]+'" data-d="-'+step+'" aria-label="Retirer '+step+'">−</button><b class="jr-v">'+fmtN(v)+'</b><button type="button" class="jr-b plus" data-act="jr-pm" data-k="'+k[0]+'" data-d="'+step+'" aria-label="Ajouter '+step+'">+'+(step>1?step:'')+'</button></div>';
+    var v = jrCount(k[0], a, b), dm = k[0]==='dm';
+    return '<div class="jr-row"><span class="jr-ic">'+k[1]+'</span><button type="button" class="jr-l" data-act="jr-list" data-k="'+k[0]+'">'+k[2]+'</button>'
+      + (dm ? '<button type="button" class="jr-b" data-act="jr-pm" data-k="dm" data-d="-5" aria-label="Retirer 5">−</button>' : '')
+      + '<b class="jr-v">'+fmtN(v)+'</b><button type="button" class="jr-b plus" data-act="'+(dm?'jr-pm':'jr-form')+'" data-k="'+k[0]+'"'+(dm?' data-d="5"':'')+' aria-label="Ajouter">+'+(dm?'5':'')+'</button></div>';
   }).join('');
 }
 function jrAdd(k, d, off){
@@ -3574,81 +3613,257 @@ function jrAdd(k, d, off){
   S.journal = S.journal.filter(function(x){ return x.id!==j.id; }).concat([j]);
   return put('journal', j);
 }
+
+/* --- Qui est-ce ? Cherche un nom partout (prospects, candidatures, membres, clients) --- */
+function jrToks(t){ return String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/^@+/,'').split(/[\s._\-]+/).filter(function(x){ return x.length>=2; }); }
+function jrSame(q, txt){
+  var nq = normName(q); if(nq.length<3) return false;
+  var nt = normName(txt); if(!nt) return false;
+  if(nt===nq) return true;
+  var tq = jrToks(q), tt = jrToks(txt);
+  return tq.some(function(a){ return a.length>=3 && tt.some(function(b){ return b===a || (a.length>=4 && b.indexOf(a)===0); }); });
+}
+function jrPeople(q){
+  var out = [], vus = {};
+  S.prospects.forEach(function(p){ if(jrSame(q, p.handle) || jrSame(q, p.prenom)){ vus['p'+p.id] = 1; out.push({t:'prospect', id:p.id, p:p, label:(p.prenom?p.prenom+' · ':'')+'@'+p.handle, sub:'Prospect · '+(STAGE_LABEL[p.status]||'')+(p.platform?' · '+p.platform:'')+(p.launchAt&&p.status!=='close'&&p.status!=='perdu'?' · lancement le '+dShort(p.launchAt):'')}); } });
+  CAND.list.forEach(function(c){ if(jrSame(q, c.prenom) || jrSame(q, c.contact_valeur)){ var pr = candProspect(c); if(pr && vus['p'+pr.id]) return; out.push({t:'cand', id:c.id, c:c, label:(c.prenom||'Sans prénom')+(c.contact_valeur?' · '+c.contact_valeur:''), sub:'Candidature du '+candWhen(c)+(c.source?' · '+c.source:'')}); } });
+  S.clients.forEach(function(c){ if(jrSame(q, c.name) || jrSame(q, c.pseudo)) out.push({t:'client', id:c.id, cl:c, label:(c.name||'Sans nom')+(c.pseudo?' · @'+c.pseudo:''), sub:'Déjà client'+(c.offer?' · '+c.offer:'')+(c.startAt?' depuis le '+dShort(c.startAt):'')}); });
+  PLAT.members.forEach(function(m){ if(S.clients.some(function(c){ return c.pseudo && normPseudo(c.pseudo)===normPseudo(m.pseudo); })) return; if(jrSame(q, m.pseudo) || jrSame(q, m.prenom) || jrSame(q, [m.prenom,m.nom].join(' '))) out.push({t:'membre', id:m.id, m:m, label:'@'+m.pseudo+(m.prenom?' · '+[m.prenom,m.nom].filter(Boolean).join(' '):''), sub:'Compte sur la plateforme'}); });
+  return out.slice(0, 8);
+}
+var JR_ICON = {prospect:'💬', cand:'📝', client:'🎓', membre:'👤'};
+// Retrouve (ou crée) le prospect à faire avancer à partir de ce qui a été choisi
+function jrProspectFrom(ch, nom, plat, ts){
+  if(ch && ch.t==='prospect') return {p:ch.p, neuf:false};
+  if(ch && ch.t==='client'){ var lp = S.prospects.filter(function(x){ return x.id===ch.cl.prospectId || x.clientId===ch.cl.id; })[0]; if(lp) return {p:lp, neuf:false}; }
+  if(ch && ch.t==='cand'){ var cp = candProspect(ch.c); if(cp) return {p:cp, neuf:false}; }
+  if(ch && ch.t==='membre'){ var mp = S.prospects.filter(function(x){ return normPseudo(x.handle)===normPseudo(ch.m.pseudo); })[0]; if(mp) return {p:mp, neuf:false}; }
+  var base = {id:uid(), handle:'', prenom:'', platform:plat||'Instagram', source:S.qa.source||DM_SOURCES[1], variant:'Sans script', status:'reponse', dmAt:ts, repliedAt:ts, callAt:null, heldAt:null, wonAt:null, lostAt:null, lostStage:null, lostReason:'', notes:'', objectif:'', clientId:null, revenu:null, ville:'', situation:''};
+  if(ch && ch.t==='cand'){ var c = ch.c, soc = ['Instagram','TikTok','Snapchat'].indexOf(c.contact_canal)>-1;
+    base.handle = soc ? String(c.contact_valeur||'').replace(/^@+/,'') : String(c.prenom||'candidat').toLowerCase().replace(/\s+/g,'');
+    base.prenom = c.prenom||''; base.fromCand = c.id; base.platform = ['Instagram','TikTok'].indexOf(c.contact_canal)>-1 ? c.contact_canal : 'Autre';
+    base.source = c.source==='Un ami / un membre' ? 'Recommandation' : 'Autre'; base.dmAt = c.created_at ? new Date(c.created_at).getTime() : ts;
+    if((c.statut||'nouvelle')==='nouvelle') patchCandDb(c,{statut:'contactee'}).catch(function(){}); }
+  else if(ch && ch.t==='membre'){ base.handle = ch.m.pseudo; base.prenom = ch.m.prenom||''; base.source = 'Autre'; base.platform = 'Autre'; }
+  else if(ch && ch.t==='client'){ base.handle = ch.cl.pseudo || normName(ch.cl.name); base.prenom = ch.cl.name||''; base.clientId = ch.cl.id; base.status = 'close'; base.wonAt = ch.cl.startAt||ts; }
+  else { var raw = String(nom||'').trim(); base.handle = raw.replace(/^@+/,'').replace(/\s+/g,'').toLowerCase() || 'sans_nom'; if(!/^@/.test(raw) && /\s|^[A-ZÀ-Ý]/.test(raw)) base.prenom = raw; }
+  return {p:base, neuf:true};
+}
+// Applique une action de la journée à une personne
+function jrAction(k, ch, nom, extra, off){
+  extra = extra || {};
+  var ts = off ? jrDay(off) + DAY/2 : Date.now();
+  if(k==='cli-sans-fiche'){ var rr = jrProspectFrom(ch, nom, extra.plat, ts), nn = setStage(rr.p, 'close'); nn.wonAt = ts; return put('prospects', nn); }
+  if(k==='cli' && ch && ch.t==='client'){ toast((ch.cl.name||'Ce membre')+' est déjà client.'); return Promise.resolve(); }
+  var r = jrProspectFrom(ch, nom, extra.plat, ts), p = r.p, n;
+  if(k==='cli'){
+    if(!S.prospects.some(function(x){ return x.id===p.id; })) S.prospects = S.prospects.concat([p]);
+    return (r.neuf ? put('prospects', p) : Promise.resolve()).then(function(){ changeStage(p.id, 'close'); });
+  }
+  if(k==='book'){ n = setStage(p, STAGES.indexOf(p.status)>=2 ? p.status : 'call'); if(!p.callAt) n.callAt = ts; if(extra.date) n.callScheduledAt = extra.date; }
+  else if(k==='fait'){ n = setStage(p, STAGES.indexOf(p.status)>=3 ? p.status : 'held'); if(!p.heldAt) n.heldAt = ts; if(!p.callAt) n.callAt = n.heldAt; }
+  else if(k==='pres'){ n = setStage(p, STAGES.indexOf(p.status)>=3 ? p.status : 'held'); n.presAt = ts; if(!p.heldAt){ n.heldAt = ts; n.heldVia = 'message'; n.callAt = p.callAt||null; } }
+  else if(k==='launch'){ n = STAGES.indexOf(p.status)>=3 && p.status!=='perdu' ? Object.assign({}, p) : setStage(p, 'held'); if(!p.heldAt && !n.heldAt) n.heldAt = ts; n.launchAt = extra.date || ts; n.launchSetAt = ts; }
+  else if(k==='refus'){ n = setStage(p, 'perdu'); n.lostAt = ts; n.lostReason = extra.motif || 'Non précisé'; }
+  else { n = setStage(p, 'reponse'); }
+  if(!n.dmAt) n.dmAt = ts;
+  return put('prospects', n);
+}
+
+/* --- Formulaire d'une ligne (+) --- */
+var JF = {k:null, ch:null, plat:'Instagram', fmt:'Reel', cplat:'Instagram'};
+function jrForm(k){
+  JF = {k:k, ch:null, plat:JR.plat||'Instagram', fmt:JF.fmt||'Reel', cplat:JF.cplat||'Instagram'};
+  var L = JR_KEYS.filter(function(x){ return x[0]===k; })[0], quand = JR.jour===-1 ? 'hier' : 'aujourd\'hui', h = '';
+  if(k==='post'){
+    h = '<h2 id="dlgTitle">🎬 Post publié '+quand+'</h2>'
+      + '<div><label for="jfT">Titre ou accroche</label><input id="jfT" autocomplete="off" placeholder="Ex. L\'argent n\'existe pas"></div>'
+      + '<div><label>Plateforme</label>'+qkChips(CONTENT_PLATFORMS, JF.cplat, 'jf-cplat')+'</div>'
+      + '<div><label>Format</label>'+qkChips(FORMATS.slice(0,4), JF.fmt, 'jf-fmt')+'</div>';
+  }else{
+    h = '<h2 id="dlgTitle">'+L[1]+' '+L[2]+' · '+quand+'</h2>'
+      + '<div><label for="jfN">Qui ? (prénom ou @pseudo)</label><input id="jfN" autocomplete="off" autocapitalize="words" placeholder="Ex. Dylan"></div>'
+      + '<div id="jfM" class="jf-m"></div>'
+      + (k==='launch' ? '<div><label for="jfD">Date du lancement</label><input id="jfD" type="date" value="'+ymd(Date.now()+7*DAY)+'"></div>' : '')
+      + (k==='book' ? '<div><label for="jfD">Date du call (facultatif)</label><input id="jfD" type="date"></div>' : '')
+      + (k==='refus' ? '<div><label for="jfR">Motif du refus</label><select id="jfR">'+opts(LOST.filter(function(x){ return x!=='Autre'; }).concat(['Autre']), '')+'</select><input id="jfR2" style="margin-top:8px" autocomplete="off" placeholder="Précise si tu veux (ex. trop cher pour lui en ce moment)"></div>' : '')
+      + (k==='cli' ? '<p class="note" style="margin:0">Sa fiche client s\'ouvre ensuite pour noter l\'offre et le prix.</p>' : '');
+  }
+  openDlg('<div class="dlg-body">'+h+'</div><div class="dlg-foot">'+(k==='post'?'<span></span>':'<button type="button" class="btn" data-act="jf-anon">Sans nom, juste +1</button>')+'<div class="r"><button type="button" class="btn" data-act="close">Annuler</button><button type="button" class="btn primary" data-act="jf-ok">Valider</button></div></div>');
+  var f = $(k==='post'?'#jfT':'#jfN'); if(f && window.innerWidth>860) f.focus();
+  if(k!=='post') jrPaintMatches();
+}
+function jrPaintMatches(){
+  var box = $('#jfM'); if(!box) return;
+  var q = ($('#jfN')||{}).value || '';
+  if(normName(q).length<3){ box.innerHTML = ''; JF.ch = null; return; }
+  var M = jrPeople(q);
+  if(JF.ch && !M.some(function(x){ return x.t===JF.ch.t && x.id===JF.ch.id; }) && JF.ch!=='new') JF.ch = null;
+  box.innerHTML = (M.length ? '<p class="jf-ask">🔎 J\'ai repéré '+(M.length>1?M.length+' personnes':'quelqu\'un')+' avec ce nom. C\'est '+(M.length>1?'l\'une d\'elles':'la même personne')+' ?</p>' : '')
+    + M.map(function(x, i){ var on = JF.ch && JF.ch!=='new' && JF.ch.t===x.t && JF.ch.id===x.id;
+      return '<button type="button" class="jf-opt'+(on?' on':'')+'" data-act="jf-pick" data-i="'+i+'"><span>'+JR_ICON[x.t]+'</span><span style="flex:1;min-width:0"><b>'+esc(x.label)+'</b><small>'+esc(x.sub)+'</small></span><span class="jf-r">'+(on?'✓ C\'est lui':'C\'est lui ?')+'</span></button>'; }).join('')
+    + '<button type="button" class="jf-opt'+(JF.ch==='new'?' on':'')+'" data-act="jf-pick" data-i="new"><span>➕</span><span style="flex:1"><b>'+(M.length?'Non, c\'est quelqu\'un d\'autre':'Nouveau prospect')+'</b><small>Je crée « '+esc(q.trim())+' »</small></span><span class="jf-r">'+(JF.ch==='new'?'✓':'')+'</span></button>'
+    + (JF.ch==='new' || !M.length ? '<div style="margin-top:8px">'+qkChips(['Instagram','TikTok','Snapchat','Autre'], JF.plat, 'jf-plat')+'</div>' : '');
+  if(!M.length && !JF.ch) JF.ch = 'new';
+  JF.M = M;
+}
+function jrFormOk(){
+  var k = JF.k, off = JR.jour;
+  if(k==='post'){
+    var t = jrDay(off), o = {id:uid(), date:(off ? t+DAY/2 : Date.now()), platform:JF.cplat, format:JF.fmt, cta:CTAS[0], hook:(($('#jfT')||{}).value||'').trim(), views:0, saves:0, leads:0, clients:0};
+    if(o.platform==='Les deux'){ o.ig = {views:0,saves:0,leads:0,clients:0}; o.tt = {views:0,saves:0,leads:0,clients:0}; }
+    S.content = S.content.concat([o]);
+    safe(put('content', o)).then(function(){ toast('🎬 Post ajouté'); closeDlg(); schedule(); }).catch(function(){});
+    return;
+  }
+  var nom = (($('#jfN')||{}).value||'').trim();
+  if(!nom){ toast('Écris son prénom, ou touche « Sans nom ».'); return; }
+  if(!JF.ch){ toast('Dis-moi si c\'est la même personne 👆'); return; }
+  var extra = {plat:JF.plat};
+  var dv = ($('#jfD')||{}).value; if(dv) extra.date = fromYmd(dv);
+  if(k==='refus'){ var m1 = ($('#jfR')||{}).value, m2 = (($('#jfR2')||{}).value||'').trim(); extra.motif = m2 ? (m1 && m1!=='Autre' ? m1+' · '+m2 : m2) : (m1||'Non précisé'); }
+  var ch = JF.ch==='new' ? null : JF.ch, L = JR_KEYS.filter(function(x){ return x[0]===k; })[0];
+  if(k!=='cli') closeDlg();
+  safe(jrAction(k, ch, nom, extra, off)).then(function(){ if(k!=='cli') toast(L[1]+' '+(ch?ch.label.split(' · ')[0]:nom)+' : '+L[2].toLowerCase()); schedule(); }).catch(function(){});
+}
+// Liste de la journée pour une ligne
+function jrList(k){
+  var a = jrDay(JR.jour), b = a + DAY, inr = function(t){ t = Number(t)||0; return t>=a && t<b; }, L = JR_KEYS.filter(function(x){ return x[0]===k; })[0], rows = [];
+  if(k==='post') rows = S.content.filter(function(c){ return inr(c.date); }).map(function(c){ return detRow(esc(c.hook||'Sans titre'), esc((c.platform||'')+' · '+(c.format||'')), '', '', ''); });
+  else if(k==='dm') rows = S.dmlogs.filter(function(l){ return inr(l.date); }).map(function(l){ return detRow(esc(fmtN(l.count)+' messages'), esc(l.platform||''), '', '', ''); });
+  else {
+    var f = {book:'callAt', pres:'presAt', fait:'heldAt', cli:'wonAt', launch:'launchSetAt', refus:'lostAt'}[k];
+    rows = S.prospects.filter(function(p){ return inr(p[f]) && (k!=='book' && k!=='fait' || p.heldVia!=='message'); }).map(function(p){
+      var sub = k==='launch' ? 'Lancement le '+dShort(p.launchAt) : k==='refus' ? (p.lostReason||'Motif non précisé') : (STAGE_LABEL[p.status]||'');
+      return detRow((p.prenom?esc(p.prenom)+' · ':'')+'@'+esc(p.handle), esc(sub), '', 'details-p', p.id); });
+    var anon = jSum(a, b, k); if(anon) rows.push('<div class="qk-item"><div style="flex:1"><b>+'+anon+' sans nom</b></div><button type="button" class="btn small" data-act="jr-pm" data-k="'+k+'" data-d="-1">−1</button></div>');
+  }
+  openDlg('<div class="dlg-body"><h2 id="dlgTitle">'+L[1]+' '+L[2]+' · '+(JR.jour===-1?'hier':'aujourd\'hui')+'</h2><div class="qk-list det-list">'+(rows.join('')||'<p class="note">Rien pour l\'instant.</p>')+'</div></div><div class="dlg-foot"><button type="button" class="btn" data-act="close">Fermer</button><div class="r">'+(k==='dm'?'':'<button type="button" class="btn primary" data-act="jr-form" data-k="'+k+'">+ Ajouter</button>')+'</div></div>');
+}
 // Lecture de la phrase
 var JR_NUM = {un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,neuf:9,dix:10,onze:11,douze:12,quinze:15,vingt:20,trente:30,quarante:40,cinquante:50,soixante:60,cent:100};
+var JR_MOIS = {janv:0,janvier:0,fev:1,fevr:1,fevrier:1,mars:2,avr:3,avril:3,mai:4,juin:5,juil:6,juillet:6,aout:7,sept:8,septembre:8,oct:9,octobre:9,nov:10,novembre:10,dec:11,decembre:11};
+var JR_MOTS = 'post posts poste postes video videos reel reels publie publies message messages msg dm dms demarche demarches envoye envoyes call calls appel appels booke bookes fait faits presentation presentations pres par client clients signe signes close closes lancement lancements programme programmes refus refuse refuses perdu avec pour et de hier aujourdhui le la les un une des sur insta instagram tiktok snap snapchat j ai jai il elle a pas interesse motif car parce que trop cher'.split(' ');
+function jrDate(l){
+  var m = l.match(/\b(\d{1,2})[\/\-.](\d{1,2})(?:[\/\-.](\d{2,4}))?\b/);
+  var now = new Date(), y = now.getFullYear(), d;
+  if(m){ d = new Date(m[3] ? (m[3].length===2 ? 2000+Number(m[3]) : Number(m[3])) : y, Number(m[2])-1, Number(m[1]), 12); }
+  else { m = l.match(/\b(\d{1,2})\s+(janv(?:ier)?|fev(?:r(?:ier)?)?|mars|avr(?:il)?|mai|juin|juil(?:let)?|aout|sept(?:embre)?|oct(?:obre)?|nov(?:embre)?|dec(?:embre)?)\b/); if(m) d = new Date(y, JR_MOIS[m[2]], Number(m[1]), 12); }
+  if(!d) return null;
+  if(d.getTime() < Date.now()-60*DAY) d.setFullYear(d.getFullYear()+1);
+  return d.getTime();
+}
 function jrParse(txt){
   var raw = String(txt||''), low = raw.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
   var out = {jour: /\bhier\b/.test(low) ? -1 : (/aujourd/.test(low) ? 0 : JR.jour), plat:null, items:[]};
   if(/tiktok|tik tok|\btt\b/.test(low)) out.plat = 'TikTok'; else if(/insta|\big\b/.test(low)) out.plat = 'Instagram';
   var nums = Object.keys(JR_NUM).join('|');
-  var segs = raw.split(new RegExp('[,;\\n!]+|\\.(?=\\s|$)|\\s+(?:et|puis|\\+)\\s+(?=\\d|(?:'+nums+')\\b)', 'i'));
+  var segs = raw.split(new RegExp('[,;\\n!]+|\\.(?=\\s|$)|\\s+(?:puis|\\+)\\s+|\\s+et\\s+(?=\\d|(?:'+nums+')\\b)', 'i'));
   segs.forEach(function(sg){
-    var l = sg.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
-    var handles = (sg.match(/@[\w.]+/g)||[]).map(function(h){ return h.slice(1).replace(/\.+$/,''); });
-    var k = null;
-    if(/\b(client|clos|signe|vendu|vente|paye|encaisse)/.test(l)) k = 'cli';
-    else if(/\b(call|appel|visio|rdv|rendez)/.test(l)) k = /(booke|cale|prevu|programme|reserve|fixe|pris rdv|rdv pris|a venir)/.test(l) ? 'book' : 'fait';
-    else if(/\b(repon|repondu|rep\b)/.test(l)) k = 'rep';
+    var l = sg.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase(), k = null;
+    if(/\b(refus|refuse|perdu|pas interesse|a dit non)/.test(l)) k = 'refus';
+    else if(/\blancement|\blance\b|programme/.test(l)) k = 'launch';
+    else if(/\b(client|clos|signe|vendu|vente|paye|encaisse)/.test(l)) k = 'cli';
+    else if(/\b(presentation|pres|pitch)/.test(l)) k = 'pres';
+    else if(/\b(call|appel|visio|rdv|rendez)/.test(l)) k = /(booke|cale|prevu|programme|reserve|fixe|rdv pris|a venir)/.test(l) ? 'book' : 'fait';
+    else if(/\b(post|poste|video|reel|publi|tiktok poste)/.test(l)) k = 'post';
+    else if(/\b(repon|repondu)/.test(l)) k = 'rep';
     else if(/\b(dm|message|msg|demarch|prospect|contact|aborde|ecrit|envoye)/.test(l)) k = 'dm';
     if(!k) return;
-    var m = l.replace(/@[\w.]+/g,' ').match(new RegExp('(\\d+)|\\b('+nums+')\\b'));
+    // Noms : @pseudo, « avec X », ou mots en majuscule qui ne sont pas des mots-clés
+    var noms = (sg.match(/@[\w.]+/g)||[]).map(function(h){ return h.replace(/\.+$/,''); });
+    if(k!=='dm' && k!=='post'){
+      var sans = sg.replace(/@[\w.]+/g,' ');
+      var m2, re = /\b(?:avec|pour|de|d'|chez)\s+([A-Za-zÀ-ÿ][\wÀ-ÿ\-]{1,})/gi;
+      while((m2 = re.exec(sans))){ var w = m2[1]; if(JR_MOTS.indexOf(normName(w))<0) noms.push(w); }
+      (sans.match(/\b[A-ZÀ-Ý][a-zà-ÿ\-]{1,}\b/g)||[]).forEach(function(w){ if(JR_MOTS.indexOf(normName(w))<0 && noms.indexOf(w)<0) noms.push(w); });
+      if(!noms.length && (k==='refus' || k==='cli' || k==='launch')){ var apres = sans.replace(/^[^a-zA-ZÀ-ÿ]*\S+\s+/,'').split(/\s+/)[0]; if(apres && apres.length>=3 && JR_MOTS.indexOf(normName(apres))<0 && !/^\d/.test(apres)) noms.push(apres); }
+    }
+    var m = l.replace(/@[\w.]+/g,' ').replace(/\b\d{1,2}[\/\-.]\d{1,2}([\/\-.]\d{2,4})?\b/g,' ').match(new RegExp('(\\d+)|\\b('+nums+')\\b'));
     var n = m ? (m[1] ? parseInt(m[1],10) : JR_NUM[m[2]]) : null;
-    if(k==='dm' && /\b(call|appel)/.test(l)) n = null;
-    if(n==null) n = handles.length || (k==='dm' ? 0 : 1);
-    if(n<=0 && !handles.length) return;
-    out.items.push({k:k, n:Math.max(n, handles.length), handles:handles});
+    if(n==null) n = noms.length || (k==='dm' ? 0 : 1);
+    if(n<=0 && !noms.length) return;
+    var it = {k:k, n:Math.max(n, noms.length), who:noms.map(function(x){ return {nom:x, M:jrPeople(x), ch:null}; })};
+    if(k==='launch') it.date = jrDate(l);
+    if(k==='refus'){ var mot = sg.replace(/@[\w.]+/g,'').replace(/\b(refus|refusé|refuse|perdu|pas intéressé|a dit non)\b/gi,'').replace(/^\W+|\W+$/g,''); noms.forEach(function(x){ mot = mot.replace(x,''); }); mot = mot.replace(/^\s*(car|parce que|motif\s*:?|:|-)\s*/i,'').trim(); if(mot.length>2) it.motif = mot; }
+    if(k==='post'){ var tt = sg.match(/[«"“]([^»"”]+)[»"”]/); if(tt) it.titre = tt[1]; }
+    it.who.forEach(function(w){ if(!w.M.length) w.ch = 'new'; });
+    out.items.push(it);
   });
   return out;
 }
-function jrLbl(k, n){ var x = {rep:['réponse','réponses'], book:['call booké','calls bookés'], fait:['call fait','calls faits'], cli:['client signé','clients signés']}[k]; return x ? x[n>1?1:0] : ''; }
-function jrFind(h){
-  var k = normPseudo(h), kn = normName(h);
-  return S.prospects.filter(function(p){ return normPseudo(p.handle)===k; })[0] || S.prospects.filter(function(p){ return normName(p.handle)===kn || (p.prenom && normName(p.prenom)===kn); })[0] || null;
-}
-var JR_STAGE = {rep:'reponse', book:'call', fait:'held', cli:'close'};
+var JR_LBL = {post:['post publié','posts publiés'], dm:['message','messages'], rep:['réponse','réponses'], book:['call booké','calls bookés'], pres:['présentation par message','présentations par message'], fait:['call fait','calls faits'], cli:['client signé','clients signés'], launch:['lancement programmé','lancements programmés'], refus:['refus','refus']};
+function jrLbl(k, n){ var x = JR_LBL[k]; return x ? x[n>1?1:0] : ''; }
+var JR_ICO = {post:'🎬', dm:'📨', rep:'💬', book:'📅', pres:'💬', fait:'📞', cli:'🎓', launch:'🚀', refus:'❌'};
 function jrPreview(){
   var t = $('#jrTxt'); JR.txt = t ? t.value : JR.txt;
   var r = jrParse(JR.txt);
-  if(!r.items.length){ toast('Je n\'ai rien compris : écris par ex. « 30 DM, 2 calls faits »'); return; }
-  JR.pending = r;
-  var lbl = {}; JR_KEYS.forEach(function(k){ lbl[k[0]] = k; });
-  var lines = r.items.map(function(it){
-    var L = lbl[it.k], noms = it.handles.map(function(h){ var p = jrFind(h); return '@'+esc(h)+(p?' <span class="sub">('+esc(STAGE_LABEL[p.status]||'')+' → '+esc(STAGE_LABEL[JR_STAGE[it.k]])+')</span>':' <span class="sub">(nouveau prospect)</span>'); });
-    var extra = it.n - it.handles.length;
-    return '<div class="qk-item"><span style="font-size:20px">'+L[1]+'</span><div style="flex:1"><b>'+(it.k==='dm'?'+'+fmtN(it.n)+' DM'+(r.plat?' '+r.plat:''):'+'+it.n+' '+jrLbl(it.k, it.n))+'</b>'+(noms.length?'<small>'+noms.join(', ')+'</small>':'')+(extra>0&&it.handles.length?'<small>+ '+extra+' sans nom</small>':'')+'</div></div>';
+  if(!r.items.length){ toast('Je n\'ai rien compris : écris par ex. « 30 messages, call booké avec Dylan »'); return; }
+  JR.pending = r; paintPreview();
+}
+function paintPreview(){
+  var r = JR.pending; if(!r) return;
+  var lines = r.items.map(function(it, i){
+    var extra = it.n - it.who.length, det = '';
+    if(it.k==='launch') det += '<small>Date : '+(it.date?dShort(it.date):'<b>à choisir dans sa fiche</b>')+'</small>';
+    if(it.k==='refus') det += '<small>Motif : '+esc(it.motif||'non précisé')+'</small>';
+    if(it.k==='post' && it.titre) det += '<small>« '+esc(it.titre)+' »</small>';
+    var who = it.who.map(function(w, j){
+      if(!w.M.length) return '<div class="jp-w"><b>'+esc(w.nom)+'</b> <span class="sub">· nouveau prospect</span></div>';
+      return '<div class="jp-w"><p class="jf-ask">🔎 « '+esc(w.nom)+' » : j\'ai repéré '+(w.M.length>1?w.M.length+' personnes':'quelqu\'un')+'. C\'est '+(w.M.length>1?'l\'une d\'elles':'le même')+' ?</p>'
+        + w.M.map(function(x, xi){ var on = w.ch && w.ch!=='new' && w.ch.t===x.t && w.ch.id===x.id; return '<button type="button" class="jf-opt'+(on?' on':'')+'" data-act="jp-pick" data-i="'+i+'" data-j="'+j+'" data-x="'+xi+'"><span>'+JR_ICON[x.t]+'</span><span style="flex:1;min-width:0"><b>'+esc(x.label)+'</b><small>'+esc(x.sub)+'</small></span><span class="jf-r">'+(on?'✓ Oui':'C\'est lui ?')+'</span></button>'; }).join('')
+        + '<button type="button" class="jf-opt'+(w.ch==='new'?' on':'')+'" data-act="jp-pick" data-i="'+i+'" data-j="'+j+'" data-x="new"><span>➕</span><span style="flex:1"><b>Non, c\'est un autre '+esc(w.nom)+'</b></span><span class="jf-r">'+(w.ch==='new'?'✓':'')+'</span></button></div>';
+    }).join('');
+    return '<div class="jp-it"><div style="display:flex;gap:10px;align-items:flex-start"><span style="font-size:20px">'+JR_ICO[it.k]+'</span><div style="flex:1;min-width:0"><b>+'+fmtN(it.n)+' '+jrLbl(it.k, it.n)+(it.k==='dm'&&r.plat?' '+r.plat:'')+'</b>'+det+(extra>0&&it.who.length?'<small>+ '+extra+' sans nom</small>':'')+'</div></div>'+who+'</div>';
   }).join('');
-  openDlg('<div class="dlg-body"><h2 id="dlgTitle">'+(r.jour===-1?'Hier':'Aujourd\'hui')+', j\'enregistre :</h2><div class="qk-list">'+lines+'</div><p class="note" style="margin:0">Mets un @ devant les pseudos pour que je fasse avancer les bons prospects.</p></div>'
-    +'<div class="dlg-foot"><button type="button" class="btn" data-act="close">Corriger</button><div class="r"><button type="button" class="btn primary" data-act="jr-ok">✓ C\'est bon</button></div></div>');
+  var manque = r.items.some(function(it){ return it.who.some(function(w){ return !w.ch; }); });
+  openDlg('<div class="dlg-body"><h2 id="dlgTitle">'+(r.jour===-1?'Hier':'Aujourd\'hui')+', j\'enregistre :</h2><div class="jp-list">'+lines+'</div></div>'
+    +'<div class="dlg-foot"><button type="button" class="btn" data-act="close">Corriger</button><div class="r"><button type="button" class="btn primary" data-act="jr-ok"'+(manque?' disabled':'')+'>'+(manque?'Réponds aux questions 👆':'✓ C\'est bon')+'</button></div></div>');
 }
 function jrApply(){
-  var r = JR.pending; if(!r) return; JR.pending = null;
-  var off = r.jour, ts = off ? jrDay(off) + DAY/2 : Date.now(), jobs = [], aOuvrir = null, done = [];
+  var r = JR.pending; if(!r) return;
+  if(r.items.some(function(it){ return it.who.some(function(w){ return !w.ch; }); })) return;
+  JR.pending = null;
+  var off = r.jour, jobs = [], done = [], client = null;
   if(r.plat) JR.plat = r.plat;
   r.items.forEach(function(it){
-    if(it.k==='dm'){ jobs.push(jrAdd('dm', it.n, off)); done.push('+'+it.n+' DM'); return; }
-    var sans = it.n - it.handles.length;
-    it.handles.forEach(function(h){
-      var p = jrFind(h), stg = JR_STAGE[it.k], neuf = !p;
-      if(!p){
-        p = {id:uid(), handle:h, platform:(r.plat||JR.plat||'Instagram'), source:S.qa.source||DM_SOURCES[1], variant:'Sans script', status:'dm', dmAt:ts, repliedAt:null, callAt:null, heldAt:null, wonAt:null, lostAt:null, lostStage:null, lostReason:'', notes:'', objectif:'', clientId:null, revenu:null, prenom:'', ville:'', situation:''};
-        S.prospects = S.prospects.concat([p]);
-      }
-      if(stg==='close'){ if(!aOuvrir){ aOuvrir = p; if(neuf) jobs.push(put('prospects', p)); } else jobs.push(put('prospects', setStage(p,'close'))); return; }
-      var n = setStage(p, stg);
-      ['repliedAt','callAt','heldAt'].forEach(function(f){ if(!p[f] && n[f]) n[f] = ts; });
-      if(!n.dmAt) n.dmAt = ts;
-      jobs.push(put('prospects', n));
-    });
-    if(sans>0) jobs.push(jrAdd(it.k, sans, off));
     done.push('+'+it.n+' '+jrLbl(it.k, it.n));
+    if(it.k==='dm'){ jobs.push(jrAdd('dm', it.n, off)); return; }
+    if(it.k==='post'){ for(var q=0;q<it.n;q++){ var t0 = jrDay(off), o = {id:uid(), date:(off ? t0+DAY/2 : Date.now()), platform:(r.plat||'Instagram'), format:'Reel', cta:CTAS[0], hook:(q===0&&it.titre)||'', views:0, saves:0, leads:0, clients:0}; S.content = S.content.concat([o]); jobs.push(put('content', o)); } return; }
+    it.who.forEach(function(w){
+      var ch = w.ch==='new' ? null : w.ch, extra = {plat:r.plat||JR.plat, date:it.date, motif:it.motif};
+      if(it.k==='cli'){ if(!client) client = {ch:ch, nom:w.nom}; else jobs.push(jrAction('cli-sans-fiche', ch, w.nom, extra, off)); return; }
+      jobs.push(jrAction(it.k, ch, w.nom, extra, off));
+    });
+    var sans = it.n - it.who.length; if(sans>0) jobs.push(jrAdd(it.k, sans, off));
   });
   JR.txt = ''; var t = $('#jrTxt'); if(t) t.value = '';
   closeDlg();
   Promise.all(jobs).then(function(){
     toast('✓ '+done.join(' · '));
-    if(aOuvrir){ if(!S.prospects.some(function(x){ return x.id===aOuvrir.id; })) S.prospects = S.prospects.concat([aOuvrir]); changeStage(aOuvrir.id, 'close'); }
+    if(client) jrAction('cli', client.ch, client.nom, {plat:r.plat||JR.plat}, off);
     schedule();
   }).catch(function(e){ toast(errCopy(e)); });
+}
+
+/* --- Fiche client créée à la main : relier au prospect / à la candidature du même nom --- */
+function proposeLien(c){
+  if(!c || c.prospectId || c.importe) return;
+  var M = jrPeople(c.name||'').filter(function(x){ return x.t==='prospect' || x.t==='cand'; });
+  if(c.pseudo) jrPeople(c.pseudo).forEach(function(x){ if((x.t==='prospect'||x.t==='cand') && !M.some(function(y){ return y.t===x.t && y.id===x.id; })) M.push(x); });
+  M = M.filter(function(x){ return !(x.t==='prospect' && x.p.clientId && x.p.clientId!==c.id); });
+  if(!M.length) return;
+  JR.lien = {c:c, M:M};
+  openDlg('<div class="dlg-body"><h2 id="dlgTitle">🔎 J\'ai repéré '+esc((c.name||'').split(' ')[0])+' ailleurs</h2><p class="sub" style="margin:0">C\'est la même personne que ton nouveau client ? Si oui, je relie tout (source, calls, candidature) pour que tes chiffres soient justes.</p>'
+    + M.map(function(x, i){ return '<button type="button" class="jf-opt" data-act="lien-ok" data-i="'+i+'"><span>'+JR_ICON[x.t]+'</span><span style="flex:1;min-width:0"><b>'+esc(x.label)+'</b><small>'+esc(x.sub)+'</small></span><span class="jf-r">Oui, c\'est lui</span></button>'; }).join('')
+    + '</div><div class="dlg-foot"><span></span><div class="r"><button type="button" class="btn" data-act="close">Non, personne de ceux-là</button></div></div>');
+}
+function lienOk(i){
+  var L = JR.lien, x = L && L.M[i]; if(!x) return;
+  var c = L.c, ts = Number(c.startAt)||Date.now(), r = jrProspectFrom(x, c.name, null, ts), p = r.p;
+  var n = setStage(p, 'close'); n.wonAt = p.wonAt || ts; n.clientId = c.id; if(!n.heldAt) n.heldAt = p.heldAt || null;
+  closeDlg();
+  safe(put('prospects', n).then(function(){ return put('clients', Object.assign({}, c, {prospectId:n.id})); })).then(function(){ toast('✓ '+(c.name||'Client')+' relié à son prospect'); schedule(); }).catch(function(){});
 }
 
 /* ---------- saisie rapide (bouton ＋) ---------- */
@@ -3761,6 +3976,7 @@ document.addEventListener('keydown', function(ev){
   var id = ev.target.id;
   if(id==='qkN'){ ev.preventDefault(); quickDm(ev.target.value); }
   if(id==='jrTxt' && !ev.shiftKey){ ev.preventDefault(); jrPreview(); }
+  if((id==='jfN' || id==='jfT') && !ev.shiftKey){ ev.preventDefault(); jrFormOk(); }
   if(id==='qkH'){ ev.preventDefault(); quickProspect(); }
   if(id==='qkHook'){ ev.preventDefault(); quickContent(); }
 });
