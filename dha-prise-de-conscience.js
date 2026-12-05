@@ -57,9 +57,9 @@
       ['N1k1oxHNCi0', 'Savez-vous qui vous êtes ?'], ['lnf8UOuluOc', 'Le secret de la loi d\'attraction'], ['UYn4tIQjpkE', 'L\'esprit subconscient et comment le contrôler'], ['hFxbU8rKY5Q', 'Une habitude indispensable à adopter'],
       ['4MzwuMo0rTk', 'Changez vos habitudes, changez votre vie'], ['ZbM07db-awQ', 'La loi de la vibration'], ['Shl3I7xG5K0', 'La loi de l\'attraction expliquée'],
       ['xW4JBOMhrno', 'Élever ta fréquence pour atteindre tes objectifs'], ['2Bq8Py6H_1M', 'Augmenter ses vibrations'], ['tCTobIN6oIM', 'Développer son intuition (sous-titré)'], ['oh8JfSalvR8', 'Adopter une bonne attitude'], ['zHgy6W_nE3U', 'Changer sa perception, changer sa vie']] },
-    { ic: '📜', t: 'Napoléon Hill', d: 'L\'auteur de « Réfléchissez et devenez riche ».', v: [['SBzBIOJ2SoI', 'Les clés secrètes du succès'], ['iTIN8761pQ0', '20 choses qui ont changé le monde']],
+    { ic: '📜', img: 'mindset/ic-napoleon-hill.jpg', t: 'Napoléon Hill', d: 'L\'auteur de « Réfléchissez et devenez riche ».', v: [['SBzBIOJ2SoI', 'Les clés secrètes du succès'], ['iTIN8761pQ0', '20 choses qui ont changé le monde']],
       l: [['Réfléchissez et devenez riche', 'https://www.amazon.fr/R%C3%A9fl%C3%A9chissez-devenez-riche-Napoleon-Hill/dp/2922405303'], ['Plus malin que le diable', 'https://www.amazon.fr/dp/2370650001']] },
-    { ic: '🎙️', t: 'Earl Nightingale & Kevin Trudeau', d: 'Le plus étrange des secrets, et la visualisation créatrice.', v: [['FTMYM7lIRlg', 'Le plus étrange des secrets'], ['hvKiQBpwLiA', 'Créer un tableau de visualisation créatrice']] },
+    { ic: '🎙️', img: 'mindset/ic-earl-nightingale.jpg', t: 'Earl Nightingale & Kevin Trudeau', d: 'Le plus étrange des secrets, et la visualisation créatrice.', v: [['FTMYM7lIRlg', 'Le plus étrange des secrets'], ['hvKiQBpwLiA', 'Créer un tableau de visualisation créatrice']] },
     { ic: '📚', t: 'Les livres à avoir', d: 'Dans les livres, il y a des choses qu\'il n\'y a pas dans les vidéos. « Les grands leaders de ce monde sont de grands lecteurs. » Dans l\'ordre :', l: [
       ['L\'entreprise du 21e siècle · Robert Kiyosaki', 'https://www.amazon.fr/Lentreprise-21e-si%C3%A8cle-Robert-Kiyosaki/dp/2892257824'], ['Go Pro · Eric Worre', 'https://www.amazon.fr/Go-pro-Eric-Worre/dp/2892258464'],
       ['Réfléchissez et devenez riche · Napoléon Hill', 'https://www.amazon.fr/R%C3%A9fl%C3%A9chissez-devenez-riche-Napoleon-Hill/dp/2922405303'], ['La magie de croire · Claude M. Bristol', 'https://www.amazon.fr/MAGIE-CROIRE-Claude-M-Bristol/dp/2892255880'],
@@ -72,15 +72,12 @@
       ['Le plus étrange des secrets · Earl Nightingale', 'https://www.amazon.fr/dp/1607962705'], ['Devenir super conscient · Joe Dispenza', 'https://www.amazon.fr/dp/2813215775'],
       ['La maîtrise de l\'amour · Don Miguel Ruiz', 'https://www.amazon.fr/ma%C3%AEtrise-lamour-Don-Miguel-Ruiz/dp/2889118169'], ['Rompre avec soi-même pour se créer à nouveau · Joe Dispenza', 'https://www.amazon.fr/dp/2896261222'],
       ['L\'homme le plus riche de Babylone · George S. Clason', 'https://www.amazon.fr/dp/1607964252'], ['Miracle Morning · Hal Elrod', 'https://www.amazon.fr/dp/275408472X']] },
-    { ic: '🤝', t: 'Business & leadership', d: 'Eric Worre, Jim Rohn, Holton Buggs, Don Failla.', v: [
-      ['VBLCXuQ_Eg0', 'La puissance du marketing relationnel · Eric Worre'], ['0YKZ5sl6UYo', 'Développer son entreprise · Jim Rohn'], ['XgVz0IqXllg', 'Les clés du développement personnel · Jim Rohn'],
-      ['g-NFDnzaqOI', 'Recruter 20 personnes en 30 jours · Eric Worre'], ['hHO-vI0IHVY', 'Changer votre vie en 90 jours · Eric Worre'], ['tcI2uAsPtOI', 'Comment lancer un gros réseau · Holton Buggs'], ['548Nsl6pFtM', '45 secondes qui changeront votre vie · Don Failla']] },
     { ic: '💪', t: 'Confiance, concentration & communication', d: 'Estime de soi, regard des autres, focus, posture et prise de parole.', v: [
       ['-YV17U4J_4g', 'La confiance en soi'], ['FOT8imeq2RQ', 'Retrouver l\'estime de soi · David Laroche'], ['uWG0WGq4nVY', 'Apprendre à vraiment se concentrer · Dandapani'], ['CzCVnx2V8TM', 'Se concentrer (suite)'],
       ['jlC2MRlDrG0', 'Passer au-dessus du regard des autres · David Laroche'], ['aI3okGwrt-s', 'Traverser les moments difficiles · Sadhguru'], ['MNYz9y82FPA', 'Améliorer ta concentration'], ['pLAuIT0zcQE', 'Organisation et productivité'],
       ['g-LnOvguN7U', 'Productivité (suite)'], ['tZ4n0bHeXsw', 'Améliorer ton comportement · Neil Strauss'], ['yVYcmfv5FAg', 'L\'attitude à adopter'], ['stbNf4i9t6k', 'Améliorer ta posture'],
       ['XaHph6yBHY0', 'Comment vendre sans vendre · Big Al'], ['ZQNBfE85n2s', 'Améliorer sa prise de parole en public'], ['4po9h1uYmh4', 'Prise de parole (suite)'], ['LnziVpXhM68', 'L\'art d\'avoir toujours raison']] },
-    { ic: '🪞', t: 'L\'ego', d: 'Le comprendre pour arrêter qu\'il décide à ta place.', v: [
+    { ic: '🪞', img: 'mindset/ic-ego.jpg', t: 'L\'ego', d: 'Le comprendre pour arrêter qu\'il décide à ta place.', v: [
       ['FYIT_GiOpoY', 'Qu\'est-ce que l\'ego ?'], ['eOosLK8s8Vw', 'Comment se débarrasser de l\'ego'], ['DSwJ9iHuWHg', 'D\'où vient l\'ego'], ['t_Kkt9nJO44', 'Être sans ego'], ['X31z3VlrHus', '7 façons de tuer son ego · David Laroche']] },
     { ic: '🧠', t: 'Le subconscient & les croyances', d: 'Comment ton cerveau fonctionne et comment le reprogrammer.', v: [
       ['7bhb4axOzIg', 'Comment attirer l\'argent'], ['3YXGCa89S2g', 'La puissance de votre subconscient'], ['beLXeGRzNfA', 'Penser en termes d\'énergie et de vibrations'], ['BPM2baHYTN0', 'Génétique et épigénétique (partie 1)'],
@@ -90,7 +87,7 @@
       ['3T4FK6KB9kU', 'Réussir grâce à la visualisation'], ['XvNSgiO9alQ', 'Attirer et manifester tes rêves'], ['i2qabB0o29c', 'L\'importance du moment présent'], ['GZC1zTuDEHU', 'La gestion des émotions'], ['zrz5jQs3k7U', 'Rompre avec soi-même pour se créer à nouveau']] },
     { ic: '❤️', t: 'La cohérence du cœur', d: 'Prendre de meilleures décisions, plus calmement.', v: [
       ['F-a1P6Hq184', 'La cohérence du cœur'], ['9Eo7OgMKEa8', 'Application'], ['GxQW6SZFu-0', 'Avant de prendre une décision'], ['QCLSbpEWF-M', 'Le secret de la prière']] },
-    { ic: '🔭', t: 'Les facultés de l\'esprit', d: 'Les niveaux de conscience, la perception, la mémoire, l\'intuition, l\'imagination et la volonté.', v: [
+    { ic: '👁', t: 'Les facultés de l\'esprit', d: 'Les niveaux de conscience, la perception, la mémoire, l\'intuition, l\'imagination et la volonté.', v: [
       ['a7BeL5tx9ps', 'Les niveaux de conscience de D. Hawkins (1)'], ['6YqqRiS9ICk', 'Les niveaux de conscience (2)'], ['sQpbfSr6EfA', 'La perception'], ['0_jSwbfIcz8', 'La mémoire (1)'], ['s-KbM7iEUAI', 'La mémoire (2)'],
       ['MdqKQm-I8k8', 'L\'intuition (1)'], ['h-kWzYnWGJ4', 'L\'intuition (2)'], ['YJ2ax1bK2kU', 'L\'imagination'], ['YD9_heDwfb8', 'La volonté et la persistance (1)'], ['HPLhGRqvBwY', 'La volonté et la persistance (2)']] },
     { ic: '💰', t: 'L\'argent & la liberté financière', d: 'Comprendre l\'argent pour mieux le gérer.', v: [
@@ -133,7 +130,7 @@
     }).join('');
     $('#pcLib').innerHTML = BIB.map(function (c, i) {
       var n = (c.v || []).length;
-      return '<details class="pc-ch"' + (i === 0 ? ' open' : '') + '><summary><span class="pc-chi">' + c.ic + '</span><span class="pc-cht"><b>' + esc(c.t) + '</b><small>' + (n ? '<span class="pc-chn" data-ch="' + i + '"></span>' + n + ' vidéo' + (n > 1 ? 's' : '') + ' · +' + XP_VIDEO + ' XP chacune' : '') + (n && c.l ? ' · ' : '') + (c.l ? c.l.length + ' lien' + (c.l.length > 1 ? 's' : '') : '') + '</small></span><span class="pc-chv">▾</span></summary>' +
+      return '<details class="pc-ch"' + (i === 0 ? ' open' : '') + '><summary><span class="pc-chi' + (c.img ? ' pc-chimg' : '') + '">' + (c.img ? '<img src="' + c.img + '" alt="" loading="lazy">' : c.ic) + '</span><span class="pc-cht"><b>' + esc(c.t) + '</b><small>' + (n ? '<span class="pc-chn" data-ch="' + i + '"></span>' + n + ' vidéo' + (n > 1 ? 's' : '') + ' · +' + XP_VIDEO + ' XP chacune' : '') + (n && c.l ? ' · ' : '') + (c.l ? c.l.length + ' lien' + (c.l.length > 1 ? 's' : '') : '') + '</small></span><span class="pc-chv">▾</span></summary>' +
         '<div class="pc-chb"><p>' + esc(c.d) + '</p>' + (n ? '<div class="pc-vids">' + c.v.map(function (v) { return carte(v, false); }).join('') + '</div>' : '') +
         (c.l ? '<ul class="pc-links">' + c.l.map(function (l) { return '<li><a href="' + l[1] + '" target="_blank" rel="noopener">📖 ' + esc(l[0]) + ' <span>›</span></a></li>'; }).join('') + '</ul>' : '') + '</div></details>';
     }).join('');

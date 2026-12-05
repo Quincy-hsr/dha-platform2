@@ -57,6 +57,14 @@
     if (exoBtn) { var titre = ancreModele.querySelector('.exercice-step') || ancreModele.firstChild; ancreModele.insertBefore(dl, titre); }
     else ancreModele.parentNode.insertBefore(dl, ancreModele);
   }
+  /* Module Exécution : lien partenaire STOIC (le module Journal a déjà sa carte) */
+  if (numFichier === '15' && dl && dl.parentNode) {
+    var st = document.createElement('a');
+    st.href = 'https://stoic-journal.net/'; st.target = '_blank'; st.rel = 'noopener';
+    st.style.cssText = 'display:flex;align-items:center;gap:12px;margin:-4px 0 14px;padding:14px 16px;border-radius:12px;border:1px solid rgba(255,215,0,0.4);background:rgba(255,215,0,0.06);color:#E8F4FF;text-decoration:none;';
+    st.innerHTML = '<span style="font-size:24px">🤝</span><span style="flex:1"><b>Ou en ligne : STOIC Journal</b><br><span style="font-size:12px;color:rgba(232,244,255,0.6)">Partenaire DHA · captures, stats de performance et de risque · gratuit pour commencer</span></span><span style="font-weight:800;color:#FFD700">→</span>';
+    dl.parentNode.insertBefore(st, dl.nextSibling);
+  }
 
   /* ---------- Quiz : réponses mélangées à chaque affichage ----------
      La lettre d'origine reste dans le texte (utilisée par la correction),
