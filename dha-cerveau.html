@@ -388,6 +388,7 @@ input[type=range]{padding:0;border:0;accent-color:var(--gain)}
 .tools .card{border:0;padding:0;background:transparent;box-shadow:none}
 .cmsg{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
 .cmsg textarea{font-size:14.5px;line-height:1.45}
+.prow2{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .prow2.selmode{cursor:pointer}
 .prow2.selon{border-color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
 .prow2.selmode .pr-det,.prow2.selmode .pr-chat,.prow2.selmode .pr-rev{pointer-events:none;opacity:.45}
@@ -2448,7 +2449,7 @@ function openGoals(){
 function opts(list, sel){ return list.map(function(o){ return '<option'+(o===sel?' selected':'')+'>'+esc(o)+'</option>'; }).join(''); }
 function skelProspects(){
   return '<div class="stack"><section class="card"><div class="toolbar" style="margin:0"><input type="search" id="pq" placeholder="Rechercher un pseudo ou une note" aria-label="Rechercher un prospect">'
-    +'<span style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button type="button" class="btn primary" data-act="open-reply">Ajouter un prospect</button><span id="pexp"></span></span></div>'
+    +'<span style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button type="button" class="btn primary" data-act="open-reply">Ajouter un prospect</button><button type="button" class="btn" data-act="sel-on" id="pSel">☑️ Sélectionner</button><span id="pexp"></span></span></div>'
     +'<div id="pbanner"></div><div class="filters" id="pchips"></div><div class="plist" id="plist"></div></section></div>';
 }
 function initProspectsForm(){
@@ -2574,7 +2575,7 @@ function paintProspects(){
   }).join('')+'</div>';
   var list = openProspects.filter(function(p){ return matches(p, null); });
   var nLost = S.prospects.filter(function(p){ return p.status==='perdu'; }).length;
-  h += '<div class="fbar"><span class="fcount">'+list.length+' prospect'+(list.length>1?'s':'')+(active||S.funnelView?' avec ces filtres':'')+'</span><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'+'<button type="button" class="btn small'+(SEL.on?' primary':'')+'" data-act="sel-on">'+(SEL.on?'✓ Sélection en cours':'☑️ Sélectionner')+'</button>'+(nLost?'<button type="button" class="iconbtn" data-act="tab" data-tab="perdus">🚫 Voir les perdus ('+nLost+')</button>':'')
+  h += '<div class="fbar"><span class="fcount">'+list.length+' prospect'+(list.length>1?'s':'')+(active||S.funnelView?' avec ces filtres':'')+'</span><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'+(nLost?'<button type="button" class="iconbtn" data-act="tab" data-tab="perdus">🚫 Voir les perdus ('+nLost+')</button>':'')
     +(active?'<button type="button" class="iconbtn" data-act="pf-clear">Effacer les filtres</button>':'')
     +'<label for="psort" class="sr">Trier</label><select id="psort">'+[['recent','Plus récents d\'abord'],['old','Plus anciens d\'abord'],['launch','Lancement le plus proche'],['touch','Sans contact depuis le plus longtemps']].map(function(o){ return '<option value="'+o[0]+'"'+(S.sort===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></span></div>';
   $('#pchips').innerHTML = h;
@@ -2592,6 +2593,7 @@ function paintProspects(){
     return;
   }
   SEL.vis = list.map(function(p){ return p.id; }); paintSelBar();
+  var psb = $('#pSel'); if(psb){ psb.textContent = SEL.on ? '✓ Sélection en cours' : '☑️ Sélectionner'; psb.className = 'btn'+(SEL.on?' primary':''); }
   var shown = list.slice(0, S.limit);
   $('#plist').innerHTML = shown.map(prow).join('') + (list.length>shown.length ? '<div style="padding-top:14px;text-align:center"><button type="button" class="btn" data-act="more">Afficher '+Math.min(60,list.length-shown.length)+' de plus</button></div>' : '');
 }
@@ -2695,6 +2697,20 @@ function setStage(p, stage){
   return n;
 }
 /* ---------- sélection multiple de prospects ---------- */
+// Appui long sur une carte : lance la sélection avec ce prospect coché
+(function(){
+  var tmr = null, x0 = 0, y0 = 0, bloque = false;
+  document.addEventListener('touchstart', function(ev){
+    var card = ev.target.closest && ev.target.closest('.prow2'); if(!card || SEL.on) return;
+    var btn = card.querySelector('[data-id]'); if(!btn) return;
+    var t = ev.touches[0]; x0 = t.clientX; y0 = t.clientY;
+    tmr = setTimeout(function(){ tmr = null; bloque = true; SEL.on = true; SEL.ids = {}; SEL.ids[btn.getAttribute('data-id')] = 1; if(navigator.vibrate) navigator.vibrate(15); schedule(); }, 450);
+  }, {passive:true});
+  document.addEventListener('touchmove', function(ev){ if(!tmr) return; var t = ev.touches[0]; if(Math.abs(t.clientX-x0)>10 || Math.abs(t.clientY-y0)>10){ clearTimeout(tmr); tmr = null; } }, {passive:true});
+  document.addEventListener('touchend', function(){ if(tmr){ clearTimeout(tmr); tmr = null; } });
+  document.addEventListener('click', function(ev){ if(bloque){ bloque = false; ev.stopPropagation(); ev.preventDefault(); } }, true);
+  document.addEventListener('contextmenu', function(ev){ if(ev.target.closest && ev.target.closest('.prow2')) ev.preventDefault(); });
+})();
 var SEL = {on:false, ids:{}, vis:[]};
 function selIds(){ return Object.keys(SEL.ids).filter(function(id){ return S.prospects.some(function(p){ return p.id===id; }); }); }
 function paintSelBar(){
