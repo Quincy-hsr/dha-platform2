@@ -390,6 +390,11 @@ input[type=range]{padding:0;border:0;accent-color:var(--gain)}
 .cmsg textarea{font-size:14.5px;line-height:1.45}
 .prow2{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .prow2.selmode{cursor:pointer}
+[data-sid]{-webkit-touch-callout:none}
+.selrow{position:relative;cursor:pointer;padding-left:48px !important;-webkit-user-select:none;user-select:none}
+.selrow>*:not(.sel-abs){pointer-events:none}
+.selrow.selon{outline:2px solid var(--ink);outline-offset:-2px}
+.sel-abs{position:absolute;left:12px;top:14px}
 .prow2.selon{border-color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
 .prow2.selmode .pr-det,.prow2.selmode .pr-chat,.prow2.selmode .pr-rev{pointer-events:none;opacity:.45}
 .sel-box{width:26px;height:26px;border-radius:8px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:800;flex-shrink:0;color:var(--on-ink)}
@@ -1697,7 +1702,7 @@ function candContactee(c){
 }
 function candProspect(c){ return S.prospects.filter(function(p){ return p.fromCand===c.id; })[0]; }
 function skelCand(){
-  return '<div class="stack"><button type="button" class="btn statsbtn" data-act="lnd-open">📊 Voir les stats de la page vidéo →</button><section class="card"><div id="cchips" style="display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px"></div><div class="plist" id="clist"></div></section></div>';
+  return '<div class="stack"><button type="button" class="btn statsbtn" data-act="lnd-open">📊 Voir les stats de la page vidéo →</button><section class="card"><div id="cchips" style="display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px"></div><div style="margin:4px 0 8px"><button type="button" class="btn small" data-act="sel-on" id="cSel">☑️ Sélectionner</button></div><div class="plist" id="clist"></div></section></div>';
 }
 /* ---------- page vidéo : conversion visiteurs → candidatures ---------- */
 var LND = {per:'30', d:null};
@@ -1761,14 +1766,16 @@ function paintCand(){
   $('#cchips').innerHTML = CAND_ETAPES.map(function(f){
     return '<button type="button" class="chip" data-act="candf" data-v="'+f[0]+'" aria-pressed="'+(CANDF===f[0])+'">'+f[1]+'<small>'+(cnt[f[0]]||0)+'</small></button>';
   }).join('');
-  if(CANDF==='vus' || CANDF==='ebook'){ paintLeads(CANDF==='ebook'?'ebook':'vsl'); return; }
+  var cSelB = $('#cSel'); if(cSelB) cSelB.style.display = (CANDF==='vus' || CANDF==='ebook') ? 'none' : '';
+  if(CANDF==='vus' || CANDF==='ebook'){ SEL.vis = []; paintLeads(CANDF==='ebook'?'ebook':'vsl'); return; }
   if(!CAND.ok){ $('#clist').innerHTML = '<div class="empty">Chargement des candidatures…</div>'; return; }
   var list = CAND.list.filter(function(c){ return CANDF==='all' || candEtape(c)===CANDF; });
   var tDate = function(a,b){ return new Date(b.created_at||0)-new Date(a.created_at||0); };
   list = list.slice().sort(CANDTRI==='chaud' && (CANDF==='nouvelle' || CANDF==='contactee') ? function(a,b){ return chalRank(a)-chalRank(b) || (b.score||0)-(a.score||0) || tDate(a,b); } : tDate);
   var tri = (CANDF==='nouvelle' || CANDF==='contactee') && list.length>1 ? '<div class="seg cand-tri" role="group" aria-label="Trier" style="margin:0 0 8px"><button type="button" data-act="cand-tri" data-v="recent" aria-pressed="'+(CANDTRI==='recent')+'">🕒 Plus récentes</button><button type="button" data-act="cand-tri" data-v="chaud" aria-pressed="'+(CANDTRI==='chaud')+'">🔥 Plus chaudes</button></div>' : '';
   var vide = {nouvelle:'Aucune nouvelle candidature. Tout est traité 🔥', contactee:'Personne en attente de réponse.', call:'Aucun call booké en ce moment.', reflexion:'Personne en réflexion.', launch:'Aucun lancement programmé.', client:'Aucun client venu des candidatures pour l\'instant.', refus:'Aucun refus.', perdu:'Aucun contact perdu 💪'};
-  $('#clist').innerHTML = list.length ? tri + list.map(candRow).join('') : '<div class="empty">'+(CAND.list.length?(vide[CANDF]||'Aucune candidature ici.'):'Aucune candidature pour l\'instant.')+'</div>';
+  SEL.vis = list.map(function(c){ return String(c.id); }); paintSelBar(); selBtnPaint('cSel');
+  $('#clist').innerHTML = list.length ? tri + list.map(function(c){ return selWrap(candRow(c), String(c.id)); }).join('') : '<div class="empty">'+(CAND.list.length?(vide[CANDF]||'Aucune candidature ici.'):'Aucune candidature pour l\'instant.')+'</div>';
 }
 function reseauUrl(c){
   var u = String(c.reseau_pseudo||'').replace(/^@+/,''); if(!u||!c.reseau) return '';
@@ -2701,27 +2708,50 @@ function setStage(p, stage){
 (function(){
   var tmr = null, x0 = 0, y0 = 0, bloque = false;
   document.addEventListener('touchstart', function(ev){
-    var card = ev.target.closest && ev.target.closest('.prow2'); if(!card || SEL.on) return;
-    var btn = card.querySelector('[data-id]'); if(!btn) return;
+    var card = ev.target.closest && ev.target.closest('.prow2, [data-sid]'); if(!card || SEL.on) return;
+    var sid = card.getAttribute('data-sid'), btn = sid ? null : card.querySelector('[data-id]'); if(!sid && !btn) return;
     var t = ev.touches[0]; x0 = t.clientX; y0 = t.clientY;
-    tmr = setTimeout(function(){ tmr = null; bloque = true; SEL.on = true; SEL.ids = {}; SEL.ids[btn.getAttribute('data-id')] = 1; if(navigator.vibrate) navigator.vibrate(15); schedule(); }, 450);
+    tmr = setTimeout(function(){ tmr = null; bloque = true; SEL.on = true; SEL.ids = {}; SEL.ids[sid || btn.getAttribute('data-id')] = 1; if(navigator.vibrate) navigator.vibrate(15); schedule(); }, 450);
   }, {passive:true});
   document.addEventListener('touchmove', function(ev){ if(!tmr) return; var t = ev.touches[0]; if(Math.abs(t.clientX-x0)>10 || Math.abs(t.clientY-y0)>10){ clearTimeout(tmr); tmr = null; } }, {passive:true});
   document.addEventListener('touchend', function(){ if(tmr){ clearTimeout(tmr); tmr = null; } });
   document.addEventListener('click', function(ev){ if(bloque){ bloque = false; ev.stopPropagation(); ev.preventDefault(); } }, true);
-  document.addEventListener('contextmenu', function(ev){ if(ev.target.closest && ev.target.closest('.prow2')) ev.preventDefault(); });
+  document.addEventListener('contextmenu', function(ev){ if(ev.target.closest && ev.target.closest('.prow2, [data-sid]')) ev.preventDefault(); });
 })();
 var SEL = {on:false, ids:{}, vis:[]};
-function selIds(){ return Object.keys(SEL.ids).filter(function(id){ return S.prospects.some(function(p){ return p.id===id; }); }); }
+function selScope(){ return S.tab==='perdus' ? 'prospects' : S.tab; }
+function selIds(){
+  var sc = selScope();
+  return Object.keys(SEL.ids).filter(function(id){
+    if(sc==='cand') return CAND.list.some(function(c){ return String(c.id)===id; });
+    if(sc==='clients') return /^c:/.test(id) ? S.clients.some(function(c){ return 'c:'+c.id===id; }) : PLAT.members.some(function(m){ return 'm:'+m.id===id; });
+    return S.prospects.some(function(p){ return p.id===id; });
+  });
+}
+// Enveloppe une ligne en mode sélection (case à cocher, toute la carte cliquable)
+function selWrap(html, sid){
+  if(!SEL.on) return html.replace(/^<(article|div) class="/, '<$1 data-sid="'+esc(sid)+'" class="');
+  var on = !!SEL.ids[sid];
+  return html.replace(/^<(article|div) class="([^"]*)"([^>]*)>/, function(_, tag, cls, rest){ return '<'+tag+' data-sid="'+esc(sid)+'" class="'+cls+' selrow'+(on?' selon':'')+'"'+rest+' data-act="sel-t" data-id="'+esc(sid)+'"><span class="sel-box sel-abs" aria-hidden="true">'+(on?'✓':'')+'</span>'; });
+}
+function selBtnPaint(id){ var b = $('#'+id); if(b){ b.textContent = SEL.on ? '✓ Sélection en cours' : '☑️ Sélectionner'; b.className = 'btn'+(b.classList.contains('small')?' small':'')+(SEL.on?' primary':''); } }
 function paintSelBar(){
   var bar = $('#selbar');
   if(!bar){ bar = document.createElement('div'); bar.id = 'selbar'; bar.setAttribute('role','toolbar'); bar.setAttribute('aria-label','Actions sur la sélection'); document.body.appendChild(bar); }
-  var show = SEL.on && (S.tab==='prospects' || S.tab==='perdus');
+  var show = SEL.on && ['prospects','perdus','cand','clients'].indexOf(S.tab)>=0;
   if(!show){ bar.className = ''; bar.innerHTML = ''; document.body.classList.remove('has-selbar'); return; }
   var n = selIds().length, tous = SEL.vis.length && SEL.vis.every(function(id){ return SEL.ids[id]; });
   document.body.classList.add('has-selbar'); bar.className = 'on';
+  var sc = selScope(), ids = selIds(), dis = n?'':' disabled', acts;
+  if(sc==='cand') acts = '<button type="button" class="btn primary" data-act="selc-st"'+dis+'>↪︎ Statut</button><button type="button" class="btn danger" data-act="selc-del"'+dis+'>🗑️ Supprimer</button>';
+  else if(sc==='clients'){
+    var nM = ids.filter(function(id){ return selMembre(id); }).length, nF = ids.filter(function(id){ return /^c:/.test(id); }).length, nS = ids.filter(function(id){ return /^m:/.test(id); }).length;
+    acts = '<button type="button" class="btn primary" data-act="selm-xp"'+(nM?'':' disabled')+'>⚡ XP'+(nM&&nM<n?' ('+nM+')':'')+'</button>'
+      + (nS ? '<button type="button" class="btn" data-act="selm-fiche">📋 Créer '+(nS>1?'les '+nS+' fiches':'sa fiche')+'</button>' : '<button type="button" class="btn danger" data-act="selm-del"'+(nF?'':' disabled')+'>🗑️ Supprimer'+(nF>1?' les fiches':' la fiche')+'</button>');
+  }
+  else acts = '<button type="button" class="btn primary" data-act="sel-move"'+dis+'>↪︎ Déplacer</button><button type="button" class="btn danger" data-act="sel-del"'+dis+'>🗑️ Supprimer</button>';
   bar.innerHTML = '<div class="sb-top"><b>'+n+' sélectionné'+(n>1?'s':'')+'</b><button type="button" class="iconbtn" data-act="sel-all">'+(tous?'Tout décocher':'Tout sélectionner ('+SEL.vis.length+')')+'</button><button type="button" class="iconbtn" data-act="sel-off">Annuler</button></div>'
-    + '<div class="sb-acts"><button type="button" class="btn primary" data-act="sel-move"'+(n?'':' disabled')+'>↪︎ Déplacer</button><button type="button" class="btn danger" data-act="sel-del"'+(n?'':' disabled')+'>🗑️ Supprimer</button></div>';
+    + '<div class="sb-acts">'+acts+'</div>';
 }
 var SEL_DEST = [['reponse','💬','Réponse'],['call','📅','Call booké'],['held','📞','Call fait'],['launch','🚀','Lancement programmé'],['close','🎓','Client'],['perdu','❌','Perdu']];
 function selNoms(ids){ var L = ids.map(function(id){ var p = S.prospects.filter(function(x){ return x.id===id; })[0]; return p ? (p.prenom||'@'+p.handle) : ''; }).filter(Boolean); return L.slice(0,6).join(', ')+(L.length>6?' et '+(L.length-6)+' autres':''); }
@@ -2775,6 +2805,69 @@ function selDelOk(){
   });
   closeDlg();
   Promise.all(jobs).then(function(){ toast('🗑️ '+ids.length+' prospect'+(ids.length>1?'s':'')+' supprimé'+(ids.length>1?'s':'')); SEL.ids = {}; SEL.on = false; schedule(); }).catch(function(e){ toast(errCopy(e)); });
+}
+/* Candidatures : statut ou suppression en lot */
+function selCandNoms(ids){ var L = ids.map(function(id){ var c = candById(id); return c ? (c.prenom||'Sans prénom') : ''; }).filter(Boolean); return L.slice(0,6).join(', ')+(L.length>6?' et '+(L.length-6)+' autres':''); }
+function openSelCandSt(){
+  var ids = selIds(); if(!ids.length) return;
+  openDlg('<div class="dlg-body"><h2 id="dlgTitle">Changer le statut de '+ids.length+' candidature'+(ids.length>1?'s':'')+'</h2><p class="sub" style="margin:0">'+esc(selCandNoms(ids))+'</p><div class="qk-grid">'
+    + Object.keys(CST).map(function(k){ return '<button type="button" class="qk-tile" data-act="selc-go" data-v="'+k+'"><b style="color:'+CST[k][1]+'">'+esc(CST[k][0])+'</b>'+(k==='contactee'?'<small>et ajoutées à tes prospects</small>':'')+'</button>'; }).join('')
+    + '</div></div><div class="dlg-foot"><span></span><div class="r"><button type="button" class="btn" data-act="close">Annuler</button></div></div>');
+}
+function selCandGo(st){
+  var ids = selIds(), jobs = [];
+  closeDlg();
+  ids.forEach(function(id){ var c = candById(id); if(!c) return;
+    jobs.push(patchCandDb(c, {statut:st}).then(function(){ if(st==='contactee' && !candProspect(c)) return candToProspectSilent(c); }));
+  });
+  Promise.all(jobs).then(function(){ toast('✓ '+ids.length+' candidature'+(ids.length>1?'s':'')+' → '+CST[st][0]+(st==='contactee'?' (ajoutées aux prospects)':'')); SEL.ids = {}; SEL.on = false; schedule(); }).catch(function(e){ toast(errCopy(e)); });
+}
+function candToProspectSilent(c){
+  var r = jrProspectFrom({t:'cand', c:c, id:c.id}, c.prenom, null, Date.now());
+  if(!r.neuf) return Promise.resolve();
+  S.prospects = S.prospects.concat([r.p]);
+  return put('prospects', r.p);
+}
+function openSelCandDel(){
+  var ids = selIds(); if(!ids.length) return;
+  openDlg('<div class="dlg-body"><h2 id="dlgTitle">Supprimer '+ids.length+' candidature'+(ids.length>1?'s':'')+' ?</h2><p style="margin:0">'+esc(selCandNoms(ids))+'</p><p class="note" style="margin:0">Elles seront supprimées <b>définitivement</b>, avec leurs notes. Les prospects déjà créés depuis ces candidatures restent dans ta liste.</p></div>'
+    +'<div class="dlg-foot"><button type="button" class="btn" data-act="close">← Non, garder</button><div class="r"><button type="button" class="btn danger" data-act="selc-del-ok">Oui, supprimer '+ids.length+'</button></div></div>');
+}
+function selCandDelOk(){
+  var ids = selIds(); closeDlg();
+  Promise.all(ids.map(function(id){ return DHA.admin('dha_admin_delete_candidature', {p_id:id}); })).then(function(){
+    CAND.list = CAND.list.filter(function(c){ return ids.indexOf(String(c.id))<0; });
+    toast('🗑️ '+ids.length+' candidature'+(ids.length>1?'s':'')+' supprimée'+(ids.length>1?'s':'')); SEL.ids = {}; SEL.on = false; schedule();
+  }).catch(function(e){ toast('Suppression impossible : '+((e&&e.message)||'erreur')); });
+}
+/* Membres : XP, fiches */
+function selMembre(id){
+  if(/^m:/.test(id)) return PLAT.members.filter(function(m){ return 'm:'+m.id===id; })[0] || null;
+  var c = S.clients.filter(function(x){ return 'c:'+x.id===id; })[0]; return c ? memberOf(c) : null;
+}
+function selMembresXp(){
+  var ms = []; selIds().forEach(function(id){ var m = selMembre(id); if(m && ms.indexOf(m.id)<0) ms.push(m.id); });
+  if(!ms.length){ toast('Aucun compte plateforme dans ta sélection.'); return; }
+  SEL.ids = {}; SEL.on = false; paintSelBar(); openXpGroup(ms);
+}
+function selFichesCreer(){
+  var jobs = [], n = 0;
+  selIds().forEach(function(id){ if(!/^m:/.test(id)) return; var fm = selMembre(id); if(!fm) return; n++;
+    jobs.push(put('clients', {id:uid(), name:[fm.prenom,fm.nom].filter(Boolean).join(' ')||fm.pseudo, pseudo:fm.pseudo, importe:true, status:'actif', price:0, goal:'', offer:'', startAt:fm.created_at?new Date(fm.created_at).getTime():Date.now(), checkins:[], onb:{}, mil:{}, demoGoal:'', rdv:false, prospectId:null}));
+  });
+  Promise.all(jobs).then(function(){ toast('📋 '+n+' fiche'+(n>1?'s':'')+' créée'+(n>1?'s':'')+' (membres déjà existants)'); SEL.ids = {}; SEL.on = false; schedule(); }).catch(function(e){ toast(errCopy(e)); });
+}
+function openSelFicheDel(){
+  var ids = selIds().filter(function(id){ return /^c:/.test(id); }); if(!ids.length) return;
+  var noms = ids.map(function(id){ var c = S.clients.filter(function(x){ return 'c:'+x.id===id; })[0]; return c ? (c.name||'Sans nom') : ''; }).filter(Boolean);
+  openDlg('<div class="dlg-body"><h2 id="dlgTitle">Supprimer '+ids.length+' fiche'+(ids.length>1?'s':'')+' ?</h2><p style="margin:0">'+esc(noms.slice(0,6).join(', ')+(noms.length>6?' et '+(noms.length-6)+' autres':''))+'</p><p class="note" style="margin:0">Les fiches (paiements, modules, notes) sont supprimées <b>définitivement</b>. Leurs comptes sur la plateforme et leur XP ne sont pas touchés.</p></div>'
+    +'<div class="dlg-foot"><button type="button" class="btn" data-act="close">← Non, garder</button><div class="r"><button type="button" class="btn danger" data-act="selm-del-ok">Oui, supprimer '+ids.length+'</button></div></div>');
+}
+function selFicheDelOk(){
+  var ids = selIds().filter(function(id){ return /^c:/.test(id); }); closeDlg();
+  Promise.all(ids.map(function(id){ var cid = id.slice(2); var pr = S.prospects.filter(function(p){ return p.clientId===cid; })[0];
+    return del('clients', cid).then(function(){ if(pr) return put('prospects', Object.assign({}, pr, {clientId:null})); }); }))
+    .then(function(){ toast('🗑️ '+ids.length+' fiche'+(ids.length>1?'s':'')+' supprimée'+(ids.length>1?'s':'')); SEL.ids = {}; SEL.on = false; schedule(); }).catch(function(e){ toast(errCopy(e)); });
 }
 function deleteProspect(id){
   var p = S.prospects.filter(function(x){ return x.id===id; })[0]; if(!p) return;
@@ -2947,7 +3040,7 @@ function paintContent(){
 
 /* ---------- vue : clients ---------- */
 function skelClients(){
-  return '<div class="stack"><div id="cash"></div><div id="relance"></div><div id="linkBanner"></div><div class="qk-row"><input type="search" id="mq" autocomplete="off" value="'+esc(S.mq||'')+'" placeholder="Rechercher un membre (pseudo, nom, email, tél.)" aria-label="Rechercher un membre"><button type="button" class="btn primary" data-act="xpg-open">⚡ XP en groupe</button></div><div class="toolbar" style="margin:0"><div id="cfilt" style="display:flex;flex-wrap:wrap;gap:8px"></div><button type="button" class="btn" data-act="new-client">+ Nouvelle fiche</button></div><div class="grid" id="cg"></div>'
+  return '<div class="stack"><div id="cash"></div><div id="relance"></div><div id="linkBanner"></div><div class="qk-row"><input type="search" id="mq" autocomplete="off" value="'+esc(S.mq||'')+'" placeholder="Rechercher un membre (pseudo, nom, email, tél.)" aria-label="Rechercher un membre"><button type="button" class="btn primary" data-act="xpg-open">⚡ XP en groupe</button></div><div class="toolbar" style="margin:0"><div id="cfilt" style="display:flex;flex-wrap:wrap;gap:8px"></div><span style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" data-act="sel-on" id="mSel">☑️ Sélectionner</button><button type="button" class="btn" data-act="new-client">+ Nouvelle fiche</button></span></div><div class="grid" id="cg"></div>'
     +'<details class="card tools" id="ctools"><summary><b>🛠️ Outils</b> <span class="sub" id="ctoolsN">perfs, lives, copy trading, parrainages</span></summary><div class="stack" style="margin-top:14px"><div id="perfsv"></div><div id="lives"></div><div id="copycfg"></div><span style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn" data-act="tab" data-tab="membres">🤝 Parrainages &amp; comptes</button><span id="clexp"></span></span></div></details></div>';
 }
 function paintClients(){
@@ -2971,7 +3064,9 @@ function paintClients(){
   var lb = $('#linkBanner');
   if(lb) lb.innerHTML = unlinked ? '<div class="callout" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><span><strong>'+unlinked+' client'+(unlinked>1?'s':'')+' pas encore relié'+(unlinked>1?'s à leur compte':' à son compte')+'</strong><span class="sub" style="display:block">Relie-les pour que leurs modules « Fait » se cochent tout seuls.</span></span><button type="button" class="btn primary" data-act="auto-link"'+(PLAT.members.length?'':' disabled')+'>Relier automatiquement</button></div>' : '';
   if(!list.length && !plats.length){ $('#cg').innerHTML = '<div class="card empty" style="grid-column:1/-1">'+(mq?'Aucun membre ne correspond à « '+esc(S.mq)+' ».':'Aucun membre pour le moment.')+'</div>'; return; }
-  $('#cg').innerHTML = list.map(function(c){
+  SEL.vis = list.map(function(c){ return 'c:'+c.id; }).concat(plats.map(function(m){ return 'm:'+m.id; })); paintSelBar(); selBtnPaint('mSel');
+  $('#cg').innerHTML = list.map(function(c){ return selWrap(ficheCard(c), 'c:'+c.id); }).join('') + plats.map(function(m){ return selWrap(platCard(m), 'm:'+m.id); }).join('');
+  function ficheCard(c){
     var st = c.status||'actif', active = st==='actif';
     var stLabel = (CLIENT_STATUS.filter(function(x){return x[0]===st;})[0]||[0,'Actif'])[1];
     var offer = String(c.offer||'').replace(/\s*\d+\s*€/,'') || 'Formule ?';
@@ -2990,7 +3085,7 @@ function paintClients(){
           return '<div class="prog pcprog"><span>🧠 Prise de conscience '+(ok?'<b class="ok">terminée</b>':pi.n+'/'+pi.tot+' vidéos')+'</span><div class="bar'+(late?' late':'')+'"><i style="width:'+pi.pct+'%"></i></div><b class="pcpct'+(ok?' ok':late?' late':'')+'">'+pi.pct+'&nbsp;%</b></div>'; })()
       +((money||alert)?'<div>'+money+(alert?'<span class="badge">'+esc(alert)+'</span>':'')+'</div>':'')
       +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto">'+(c.pseudo?'<button type="button" class="btn small" data-act="prog-open" data-id="'+esc(c.id)+'">📈 Progression</button>':'')+(m?'<button type="button" class="btn small primary" data-act="xp-open" data-id="'+esc(c.id)+'">⚡ Ajouter de l\'XP</button>':'')+'<button type="button" class="btn small" data-act="open-client" data-id="'+esc(c.id)+'">Voir les détails</button></div></div>';
-  }).join('') + plats.map(platCard).join('');
+  }
 }
 
 
@@ -3443,7 +3538,7 @@ document.addEventListener('click', function(ev){
   var act = el.getAttribute('data-act'), id = el.getAttribute('data-id');
   var byId = function(list){ return list.filter(function(x){ return x.id===id; })[0]; };
   switch(act){
-    case 'tab': if(el.getAttribute('data-tab')==='more'){ openMore(); break; } closeDlg(); if(SEL.on && ['prospects','perdus'].indexOf(el.getAttribute('data-tab'))<0){ SEL.on = false; SEL.ids = {}; } S.tab = el.getAttribute('data-tab'); render(); window.scrollTo(0,0); break;
+    case 'tab': if(el.getAttribute('data-tab')==='more'){ openMore(); break; } closeDlg(); if(SEL.on){ SEL.on = false; SEL.ids = {}; } S.tab = el.getAttribute('data-tab'); render(); window.scrollTo(0,0); break;
     case 'period': S.period = el.getAttribute('data-v'); render(); break;
     case 'gper': S.goalPer = el.getAttribute('data-v'); S.weekOffset = S.goalPer==='lweek' ? -1 : 0; render(); break;
     case 'sper': S.statPer = el.getAttribute('data-v'); render(); break;
@@ -3594,6 +3689,14 @@ document.addEventListener('click', function(ev){
     case 'sel-go': selGo(el.getAttribute('data-v')); break;
     case 'sel-del': openSelDel(); break;
     case 'sel-del-ok': selDelOk(); break;
+    case 'selc-st': openSelCandSt(); break;
+    case 'selc-go': selCandGo(el.getAttribute('data-v')); break;
+    case 'selc-del': openSelCandDel(); break;
+    case 'selc-del-ok': selCandDelOk(); break;
+    case 'selm-xp': selMembresXp(); break;
+    case 'selm-fiche': selFichesCreer(); break;
+    case 'selm-del': openSelFicheDel(); break;
+    case 'selm-del-ok': selFicheDelOk(); break;
     case 'del-p':
       if(el.getAttribute('data-armed')){ deleteProspect(id); }
       else { el.setAttribute('data-armed','1'); el.textContent = 'Confirmer'; clearTimeout(armT); armT = setTimeout(function(){ el.removeAttribute('data-armed'); el.textContent = 'Supprimer'; }, 4000); }
