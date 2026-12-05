@@ -400,6 +400,7 @@ input[type=range]{padding:0;border:0;accent-color:var(--gain)}
 body.has-selbar .fab{display:none}
 body.has-selbar .plist{padding-bottom:140px}
 @media (max-width:860px){#selbar.on{bottom:calc(76px + env(safe-area-inset-bottom,0px))}}
+.hprev{margin-top:6px;font-size:12.5px;line-height:1.4}.hprev a{color:var(--focus);font-weight:600}
 .jr-l{all:unset;flex:1;font-weight:600;cursor:pointer}
 .jf-m{display:grid;gap:6px}
 .jf-ask{margin:0 0 2px;font-size:13.5px;font-weight:600}
@@ -525,7 +526,7 @@ var DEFAULT_GOALS = {content:15, dm:210, replies:0, calls:0, clients:0};
 var EBOOK = 'Ebook (mot-clé DHA)';
 var SOURCES = [EBOOK,'Like ou abonné de mon contenu','Like ou abonné de la niche','Abonné de mes abonnés','Recommandation','Autre'];
 var DM_SOURCES = SOURCES.slice(1);
-var PLATFORMS = ['Instagram','TikTok','Autre'];
+var PLATFORMS = ['Instagram','TikTok','Snapchat','WhatsApp','Autre'];
 var CTAS = ['Commente « DHA »','DM « DHA »','Aucun'];
 var CI_TYPES = ['Message','Appel individuel','Appel de groupe','RDV en personne'];
 var ONB = [['access','Accès à la plateforme donné'],['awareness','Prise de conscience (partie 1) terminée'],['kickoff','Appel de prise en main fait']];
@@ -2467,7 +2468,7 @@ function openDmLogDialog(){
 function openReplyDialog(){
   var pre = ($('#qkH')||{}).value || '';
   openDlg('<div class="dlg-body"><h2 id="dlgTitle">Ajouter un prospect</h2>'
-    +'<div class="two"><div><label for="qaHandles">Pseudo</label><input id="qaHandles" autocomplete="off" autocapitalize="off" placeholder="@pseudo"></div><div><label for="qaPlat">Réseau</label><select id="qaPlat">'+opts(PLATFORMS,S.qa.platform)+'</select></div></div>'
+    +'<div class="two"><div><label for="qaHandles">Pseudo exact (ou lien du profil)</label><input id="qaHandles" autocomplete="off" autocapitalize="off" placeholder="@pseudo"><div class="hprev" data-for="qaHandles" data-plat="qaPlat"></div></div><div><label for="qaPlat">Réseau</label><select id="qaPlat">'+opts(PLATFORMS,S.qa.platform)+'</select></div></div>'
     +'<details><summary class="sub" style="cursor:pointer">+ Prénom, ville, situation, objectif, note…</summary><div style="display:grid;gap:14px;margin-top:10px">'
     +'<div class="two"><div><label for="qaPrenom">Prénom</label><input id="qaPrenom" autocomplete="off" placeholder="Ex. Lucas"></div><div><label for="qaVille">Ville</label><input id="qaVille" autocomplete="off" placeholder="Ex. Sarcelles"></div></div>'
     +'<div class="two"><div><label for="qaSit">Situation</label><select id="qaSit"><option value="">Non renseignée</option>'+opts(SITUATIONS,'')+'</select></div><div><label for="qaRev">Revenus</label><select id="qaRev"><option value="">Non renseigné</option><option value="sdr">Avec revenus</option><option value="sr">Sans revenus</option></select></div></div>'
@@ -2493,7 +2494,7 @@ function submitDmLog(){
 function parseHandles(txt){
   var seen = {}, out = [];
   txt.split(/[\n,;]+/).forEach(function(raw){
-    var h = raw.trim().replace(/^https?:\/\/(www\.)?(instagram|tiktok)\.com\/@?/i,'').replace(/[\/?].*$/,'').replace(/^@+/,'').trim();
+    var h = cleanHandle(raw).h;
     if(h && !seen[h.toLowerCase()]){ seen[h.toLowerCase()] = 1; out.push(h); }
   });
   return out;
@@ -2501,7 +2502,7 @@ function parseHandles(txt){
 function submitReplies(){
   var handles = parseHandles($('#qaHandles').value);
   if(!handles.length){ $('#qaHint').textContent = 'Indique son pseudo.'; $('#qaHandles').focus(); return; }
-  var platform = $('#qaPlat').value, source = $('#qaSrc').value, variant = 'Sans script';
+  var platform = cleanHandle($('#qaHandles').value.split(/[\n,;]/)[0]).plat || $('#qaPlat').value, source = $('#qaSrc').value, variant = 'Sans script';
   var revenu = $('#qaRev').value || null, objectif = ($('#qaObj').value||'').trim(), notesIn = $('#qaNotes').value || '';
   var prenom = ($('#qaPrenom').value||'').trim(), ville = ($('#qaVille').value||'').trim(), situation = $('#qaSit').value || '';
   var at = fromYmd($('#qaDate').value), now = Date.now();
@@ -2628,12 +2629,34 @@ function prow(p){
     + '<button type="button" class="btn small" data-act="details-p" data-id="'+esc(p.id)+'">Détails et notes</button><button type="button" class="iconbtn" data-act="del-p" data-id="'+esc(p.id)+'">Supprimer</button></div></div>' : '';
   return prow2(p, revBtn, fu, due);
 }
+// Pseudo propre, même si un lien de profil est collé (et réseau deviné depuis le lien)
+function cleanHandle(raw){
+  var t = String(raw||'').trim(), plat = null, m;
+  if((m = t.match(/instagram\.com\/([^\/?#\s]+)/i)) || (m = t.match(/ig\.me\/m\/([^\/?#\s]+)/i))){ t = m[1]; plat = 'Instagram'; }
+  else if((m = t.match(/tiktok\.com\/@?([^\/?#\s]+)/i))){ t = m[1]; plat = 'TikTok'; }
+  else if((m = t.match(/snapchat\.com\/(?:add\/)?([^\/?#\s]+)/i))){ t = m[1]; plat = 'Snapchat'; }
+  else if((m = t.match(/wa\.me\/(\+?\d+)/i))){ t = m[1]; plat = 'WhatsApp'; }
+  t = t.replace(/^@+/,'').trim();
+  if(/^\+?[\d .\-()]{9,}$/.test(t)){ t = t.replace(/[^\d+]/g,''); if(!plat) plat = 'WhatsApp'; }
+  else t = t.replace(/\s+/g,'');
+  return {h:t, plat:plat};
+}
+function telInter(h){ var d = String(h).replace(/[^\d]/g,''); if(/^0\d{9}$/.test(d)) d = '33'+d.slice(1); return d; }
 function contactUrl(p){
-  var h = String(p.handle||'').replace(/^@+/,'').trim(); if(!h) return '';
-  if(/^\+?[0-9 .]{9,}$/.test(h)) return 'https://wa.me/'+h.replace(/[^0-9]/g,'');
+  var h = cleanHandle(p.handle).h; if(!h) return '';
+  var tel = /^\+?\d{9,}$/.test(h);
+  if(p.platform==='WhatsApp' || (tel && p.platform!=='Instagram' && p.platform!=='TikTok' && p.platform!=='Snapchat')) return tel ? 'https://wa.me/'+telInter(h) : '';
   if(p.platform==='TikTok') return 'https://www.tiktok.com/@'+encodeURIComponent(h);
   if(p.platform==='Instagram') return 'https://ig.me/m/'+encodeURIComponent(h);
+  if(p.platform==='Snapchat') return 'https://www.snapchat.com/add/'+encodeURIComponent(h);
   return '';
+}
+var LIEN_TXT = {Instagram:'ouvrira direct la conversation Instagram', TikTok:'ouvrira son profil TikTok (TikTok ne permet pas d\'ouvrir les messages direct)', Snapchat:'ouvrira son profil Snapchat', WhatsApp:'ouvrira la conversation WhatsApp'};
+function lienPreview(raw, plat){
+  var c = cleanHandle(raw), pl = c.plat || plat; if(!c.h) return '';
+  var url = contactUrl({handle:c.h, platform:pl});
+  if(!url) return '<span class="sub">ℹ️ Choisis Instagram, TikTok, Snapchat ou WhatsApp pour que le bouton 💬 marche.</span>';
+  return '<span class="sub">💬 Le bouton '+esc(LIEN_TXT[pl]||'ouvrira son profil')+' de <b>'+esc(pl==='WhatsApp'?c.h:'@'+c.h)+'</b>'+(c.plat&&c.plat!==plat?' (réseau détecté : '+esc(c.plat)+')':'')+' · <a href="'+esc(url)+'" target="_blank" rel="noopener">Tester</a></span>';
 }
 function prospectEtat(p){
   if(p.status==='perdu') return ['❌ Perdu','lost'];
@@ -2643,7 +2666,7 @@ function prospectEtat(p){
   if(p.status==='call') return ['📅 Call booké'+(p.callScheduledAt?' · '+new Date(p.callScheduledAt).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})+' '+new Date(p.callScheduledAt).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):''),'call'];
   return ['Aucun call booké','none'];
 }
-var NET_IC = {Instagram:'📸', TikTok:'🎵'};
+var NET_IC = {Instagram:'📸', TikTok:'🎵', Snapchat:'👻', WhatsApp:'🟢'};
 function prow2(p, revBtn, fu, due){
   var e = prospectEtat(p), url = contactUrl(p);
   var bulle = url ? '<a class="pr-chat" href="'+esc(url)+'" target="_blank" rel="noopener" aria-label="Écrire à @'+esc(p.handle)+' sur '+esc(p.platform||'le réseau')+'">💬</a>' : '';
@@ -3187,7 +3210,7 @@ var draft = null;
 function openProspect(p, focusNotes){
   draft = Object.assign({}, p);
   openDlg('<div class="dlg-body"><h2 id="dlgTitle">@'+esc(p.handle)+'</h2>'
-    +'<div class="two"><div><label for="pdPrenom">Prénom</label><input id="pdPrenom" value="'+esc(p.prenom||'')+'"></div><div><label for="pdHandle">Pseudo</label><input id="pdHandle" value="'+esc(p.handle)+'"></div></div>'
+    +'<div class="two"><div><label for="pdPrenom">Prénom</label><input id="pdPrenom" value="'+esc(p.prenom||'')+'"></div><div><label for="pdHandle">Pseudo</label><input id="pdHandle" value="'+esc(p.handle)+'" autocapitalize="off" autocomplete="off"><div class="hprev" data-for="pdHandle" data-plat="pdPlat">'+lienPreview(p.handle, p.platform)+'</div></div></div>'
     +'<div class="two"><div><label for="pdPlat">Réseau</label><select id="pdPlat">'+opts(PLATFORMS,p.platform)+'</select></div><div><label for="pdVille">Ville</label><input id="pdVille" value="'+esc(p.ville||'')+'"></div></div>'
     +'<div class="two"><div><label for="pdSit">Situation</label><select id="pdSit"><option value="">Non renseignée</option>'+opts(SITUATIONS,p.situation||'')+'</select></div><div><label for="pdRev">Revenus</label><select id="pdRev"><option value="">Non renseigné</option><option value="sdr"'+(p.revenu==='sdr'?' selected':'')+'>Avec revenus</option><option value="sr"'+(p.revenu==='sr'?' selected':'')+'>Sans revenus</option></select></div></div>'
     +'<div><label for="pdObj2">Son objectif</label><input id="pdObj2" value="'+esc(p.objectif||'')+'"></div>'
@@ -3199,7 +3222,7 @@ function openProspect(p, focusNotes){
 }
 function saveProspect(){
   var d = Object.assign({}, draft);
-  d.handle = $('#pdHandle').value.trim().replace(/^@+/,'') || d.handle; d.platform = $('#pdPlat').value; d.source = $('#pdSrc').value;
+  var chd = cleanHandle($('#pdHandle').value); d.handle = chd.h || d.handle; d.platform = chd.plat || $('#pdPlat').value; d.source = $('#pdSrc').value;
   d.lostReason = $('#pdLost').value; d.notes = $('#pdNotes').value;
   d.prenom = $('#pdPrenom').value.trim(); d.ville = $('#pdVille').value.trim(); d.situation = $('#pdSit').value; d.revenu = $('#pdRev').value || null; d.objectif = $('#pdObj2').value.trim();
   safe(put('prospects', d)).then(closeDlg).catch(function(){});
@@ -3618,6 +3641,7 @@ document.addEventListener('click', function(ev){
 });
 document.addEventListener('change', function(ev){
   var el = ev.target;
+  if(el && (el.id==='qaPlat' || el.id==='pdPlat')){ var hp2 = document.querySelector('.hprev[data-plat="'+el.id+'"]'); if(hp2){ var inp = $('#'+hp2.getAttribute('data-for')); if(inp) hp2.innerHTML = lienPreview(inp.value.split(/[\n,;]/)[0], el.value); } }
   if(el && el.getAttribute && el.getAttribute('data-xpg-m')){ var mid = el.getAttribute('data-xpg-m'); if(el.checked) XPG.sel[mid] = 1; else delete XPG.sel[mid]; paintXpg(); return; }
   if(el && el.id==='psort'){ S.sort = el.value; S.limit = 60; savePf(); paintProspects(); return; }
   if(el.getAttribute && el.getAttribute('data-act')==='num'){
@@ -3633,6 +3657,7 @@ document.addEventListener('change', function(ev){
 document.addEventListener('input', function(ev){
   if(ev.target && ev.target.id==='pq'){ S.q = ev.target.value; S.limit = 60; paintProspects(); }
   if(ev.target && ev.target.id==='jrTxt'){ JR.txt = ev.target.value; }
+  if(ev.target && ev.target.id){ var hp = document.querySelector('.hprev[data-for="'+ev.target.id+'"]'); if(hp){ var pe = hp.getAttribute('data-plat'), pl = pe && $('#'+pe) ? $('#'+pe).value : hp.getAttribute('data-platv'); hp.innerHTML = lienPreview(ev.target.value.split(/[\n,;]/)[0], pl); } }
   if(ev.target && ev.target.id==='jfN'){ if(JF.ch==='new') JF.ch = null; jrPaintMatches(); }
   if(ev.target && ev.target.id==='mq'){ S.mq = ev.target.value; paintClients(); }
   if(ev.target && ev.target.id==='xpgS'){ XPG.s = ev.target.value; paintXpg(); }
@@ -3987,7 +4012,7 @@ function paintQuick(){
       + '<div class="qk-row"><input id="qkN" type="number" min="1" inputmode="numeric" placeholder="Autre nombre"><button type="button" class="btn primary" data-act="q-dm">Ajouter</button></div>';
   }else if(QK.v==='pros'){
     h = back+'<h2 id="dlgTitle">💬 Nouveau prospect</h2>'+qkChips(PLATFORMS.slice(0,2), QK.plat, 'q-plat')
-      + '<div class="qk-row"><input id="qkH" autocomplete="off" autocapitalize="off" placeholder="@pseudo (ou plusieurs, séparés par une virgule)"><button type="button" class="btn primary" data-act="q-pros">Ajouter</button></div>'
+      + '<div class="qk-row"><input id="qkH" autocomplete="off" autocapitalize="off" placeholder="@pseudo exact (ou lien du profil)"><button type="button" class="btn primary" data-act="q-pros">Ajouter</button></div><div class="hprev" data-for="qkH" data-platv="'+esc(QK.plat)+'"></div>'
       + '<button type="button" class="iconbtn" data-act="open-reply" style="justify-self:start">+ Ajouter avec tous les détails (prénom, ville, objectif…)</button>';
     focus = '#qkH';
   }else if(QK.v==='adv'){
@@ -4031,7 +4056,7 @@ function quickDm(n){
   safe(put('dmlogs', o)).then(function(){ toast('+'+n+' DM ('+QK.plat+')'); }).catch(function(){});
 }
 function quickProspect(){
-  var handles = parseHandles(($('#qkH')||{}).value||'');
+  var handles = parseHandles(($('#qkH')||{}).value||''), plDet = cleanHandle((($('#qkH')||{}).value||'').split(/[\n,;]/)[0]).plat; if(plDet) QK.plat = plDet;
   if(!handles.length){ toast('Écris son pseudo.'); return; }
   var exist = {}; S.prospects.forEach(function(p){ exist[(p.platform||'')+'|'+String(p.handle).toLowerCase()] = 1; });
   var now = Date.now(), fresh = handles.filter(function(h){ return !exist[QK.plat+'|'+h.toLowerCase()]; });
