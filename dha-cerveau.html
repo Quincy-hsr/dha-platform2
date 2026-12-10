@@ -1428,7 +1428,7 @@ function loadCopyListe(){
 }
 loadCopyListe();
 var CP_ABO = {'':['À activer','soft'], actif:['Actif','gain'], echec:['Paiement échoué','leak'], resilie:['Résilié','soft']};
-var CP_PACK = {copy:'Copy seul', '180':'Essentiel', '500':'Groupe', '750':'1:1', medium:'Ancien forfait'};
+var CP_PACK = {copy:'Copy seul', '180':'Essentiel', '500':'Groupe', '750':'1:1', autre:'Autre', medium:'Ancien forfait'};
 function cpPill(t,k){ var st = k==='gain'?'background:var(--gain-bg);color:var(--gain)':k==='leak'?'background:var(--leak-bg);color:var(--leak)':k==='warn'?'background:rgba(255,179,0,.16);color:#B7791F':'background:var(--soft);color:var(--muted)'; return '<span style="display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;'+st+'">'+t+'</span>'; }
 function cpEtat(m){
   if(m.acces) return ['dans','Dans les canaux','gain'];
@@ -1485,7 +1485,7 @@ function openCpPreuve(m){
   DHA.admin('dha_admin_copy_preuve',{p_id:m.preuve_id}).then(function(p){ var b=$('#cpImg'); if(!b) return; b.innerHTML = p&&p.image ? '<img src="'+p.image+'" alt="Preuve envoyée par @'+esc(m.pseudo)+'" style="width:100%;border-radius:10px;border:1px solid var(--line)"><p class="sub" style="font-size:12px;margin-top:6px">Envoyée le '+esc(new Date(p.created_at).toLocaleString('fr-FR'))+'</p>' : 'Image introuvable.'; }).catch(function(){ var b=$('#cpImg'); if(b) b.textContent='Impossible de charger l\'image.'; });
 }
 function openCpEdit(m){
-  var packs = [['copy','Copy seul (50 € puis 30 €/mois) : Espace Copy uniquement'],['180','Essentiel : formation'],['500','Accompagnement en groupe : copy inclus'],['750','Accompagnement 1:1 : copy inclus']];
+  var packs = [['copy','Copy seul (50 € puis 30 €/mois) : Espace Copy uniquement'],['180','Essentiel : formation'],['500','Accompagnement en groupe : copy inclus'],['750','Accompagnement 1:1 : copy inclus'],['autre','Autre : gratuit ou ancienne offre, accès complet']];
   openDlg('<div class="dlg-body"><h2 id="dlgTitle">@'+esc(m.pseudo)+' · offre et accès</h2>'
     +'<div><label for="cpPack">Offre</label><select id="cpPack">'+packs.map(function(p){ return '<option value="'+p[0]+'"'+(m.pack===p[0]?' selected':'')+'>'+p[1]+'</option>'; }).join('')+(['copy','180','500','750'].indexOf(m.pack)<0?'<option value="'+esc(m.pack||'')+'" selected>'+esc(CP_PACK[m.pack]||m.pack||'Aucune')+'</option>':'')+'</select><p class="note" style="margin-top:6px">Passer de « Copy seul » à une autre offre lui ouvre toute la plateforme (formation, lives, groupe…) à sa prochaine visite.</p></div>'
     +'<div><label for="cpAbo">Abonnement copy trading ('+(m.pack==='180'?'20':m.pack==='copy'?'30':'inclus avec Groupe / 1:1, laisse « À activer »')+(cpPaye(m)?' €/mois':'')+')</label><select id="cpAbo">'+Object.keys(CP_ABO).map(function(k){ return '<option value="'+k+'"'+((m.abo||'')===k?' selected':'')+'>'+CP_ABO[k][0]+'</option>'; }).join('')+'</select></div>'
@@ -3077,14 +3077,14 @@ function paintContent(){
 
 /* ─── Vue d'ensemble : tous les membres, quel que soit le modèle ─── */
 var TOUS = {f:'all', q:''};
-var T_KIND = [['all','Tous'],['broker','🏦 Broker'],['copy','📈 Copy trading'],['180','🎓 Essentiel'],['500','👥 Groupe'],['750','⭐ 1:1'],['fix','⚠️ Forfait à corriger']];
-function tKindOk(x, f){ return f==='all' || x.kind===f || (f==='fix' && x.src==='plat' && ['copy','180','500','750'].indexOf(x.kind)<0); }
+var T_KIND = [['all','Tous'],['broker','🏦 Broker'],['copy','📈 Copy trading'],['180','🎓 Essentiel'],['500','👥 Groupe'],['750','⭐ 1:1'],['autre','➕ Autre'],['fix','⚠️ Forfait à corriger']];
+function tKindOk(x, f){ return f==='all' || x.kind===f || (f==='fix' && x.src==='plat' && ['copy','180','500','750','autre'].indexOf(x.kind)<0); }
 function openForfait(id){
   var m = PLAT.members.filter(function(x){ return x.id===id; })[0]; if(!m) return;
   var cur = String(m.pack||'');
   openDlg('<div class="dlg-body"><h2 id="dlgTitle">Forfait de '+esc([m.prenom,m.nom].filter(Boolean).join(' ')||'@'+m.pseudo)+'</h2>'
     +'<p class="sub" style="margin:0 0 12px">Actuellement : <b>'+esc(T_LBL[cur]||'aucun forfait')+'</b>. Le changement s\'applique tout de suite sur la plateforme (accès aux pages de son offre).</p>'
-    +'<div class="stack" role="radiogroup" aria-label="Forfait">'+Object.keys(AV_PACK).map(function(k){ return '<label class="ccheck" style="padding:12px;border:1px solid var(--line);border-radius:12px"><input type="radio" name="tfp" value="'+k+'"'+(k===cur?' checked':'')+'> '+esc(AV_PACK[k])+'</label>'; }).join('')+'</div></div>'
+    +'<div class="stack" role="radiogroup" aria-label="Forfait">'+Object.keys(AV_PACK).concat(['autre']).map(function(k){ return '<label class="ccheck" style="padding:12px;border:1px solid var(--line);border-radius:12px"><input type="radio" name="tfp" value="'+k+'"'+(k===cur?' checked':'')+'> '+(k==='autre'?'Autre <span class="sub">(entré gratuitement ou déjà payé avec une ancienne offre : accès complet à la plateforme)</span>':esc(AV_PACK[k]))+'</label>'; }).join('')+'</div></div>'
     +'<div class="dlg-foot"><span></span><div class="r"><button type="button" class="btn" data-act="close">Annuler</button><button type="button" class="btn primary" data-act="forfait-save" data-id="'+esc(m.id)+'">Enregistrer</button></div></div>');
 }
 function openUid(src, id){
@@ -3110,19 +3110,19 @@ function saveForfait(id){
   var m = PLAT.members.filter(function(x){ return x.id===id; })[0], sel = document.querySelector('input[name="tfp"]:checked');
   if(!m || !sel){ toast('Choisis un forfait'); return; }
   var p = sel.value;
-  DHA.admin('dha_admin_valider_pack',{p_id:m.id, p_pack:p}).then(function(r){
-    if(r && r.ok){ m.pack = p; m.pack_valide = true; dlg.close(); toast('✅ '+(m.prenom||'@'+m.pseudo)+' : '+AV_PACK[p]); paintTous(); loadCopyListe(); }
+  (p==='autre' ? DHA.admin('dha_admin_update_membre',{p_id:m.id, p:{pack:'autre', pack_valide:true}}).then(function(r){ return r ? {ok:true} : null; }) : DHA.admin('dha_admin_valider_pack',{p_id:m.id, p_pack:p})).then(function(r){
+    if(r && r.ok){ m.pack = p; m.pack_valide = true; dlg.close(); toast('✅ '+(m.prenom||'@'+m.pseudo)+' : '+(AV_PACK[p]||'Autre')); paintTous(); loadCopyListe(); }
     else toast('Échec de l\'enregistrement');
   }).catch(function(){ toast('Échec de l\'enregistrement'); });
 }
-var T_LBL = {broker:'Broker seul', copy:'Copy trading seul', '180':'Essentiel · 180 €', '500':'Groupe · 500 €', '750':'1:1 · 750 €', medium:'Ancien forfait'};
+var T_LBL = {broker:'Broker seul', copy:'Copy trading seul', '180':'Essentiel · 180 €', '500':'Groupe · 500 €', '750':'1:1 · 750 €', autre:'Autre', medium:'Ancien forfait'};
 function waNum(t){ var d = String(t||'').replace(/\D/g,''); if(/^0\d{9}$/.test(d)) d = '33'+d.slice(1); return d.length>=8 ? d : ''; }
 function tousList(){
   var cp = {}; CPL.list.forEach(function(x){ cp[x.id] = x; });
   var tels = {}, out = [];
   PLAT.members.forEach(function(m){
     var k = telKey(m.telephone); if(k) tels[k] = 1;
-    var c = cp[m.id] || null, kind = m.pack==='copy' ? 'copy' : (['180','500','750','medium'].indexOf(String(m.pack))>=0 ? String(m.pack) : 'autre');
+    var c = cp[m.id] || null, kind = m.pack==='copy' ? 'copy' : (['180','500','750','medium','autre'].indexOf(String(m.pack))>=0 ? String(m.pack) : 'sans');
     var fiche = S.clients.filter(function(x){ return x.pseudo && normPseudo(x.pseudo)===normPseudo(m.pseudo); })[0] || null;
     out.push({src:'plat', kind:kind, id:m.id, prenom:m.prenom, nom:m.nom, pseudo:m.pseudo, tel:m.telephone, uid:(c&&c.uid)||m.copy_uid||'', depuis:m.date_inscription, xp:m.xp||0, actif:m.actif!==false, packOk:m.pack_valide,
       copy:!!(m.copy_trading || m.pack==='copy' || (c&&c.acces)), abo:(c&&c.abo)||m.copy_abo||'', acces:!!(c&&c.acces), etapes:c?c.etapes:null, aboFin:(c&&c.abo_fin)||m.copy_abo_fin||'', preuve:c?c.preuve:null, total:c?c.total:null,
