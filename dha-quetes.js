@@ -22,7 +22,7 @@
     { k: 'ex', i: '🎯', n: "Envoie une preuve d'exercice (au mentor ou dans le groupe)", x: 200 },
     { k: 'ga', i: '💰', n: 'Partage un gain en trading', x: 60 },
     { k: 'pc', i: '🧠', n: 'Regarde une vidéo du fichier Prise de conscience', x: 50 },
-    { k: 'ag', i: '📞', n: "Participe à l'appel de groupe", x: 75, jours: [5, 0] } // vendredi et dimanche
+    { k: 'ag', i: '📞', n: "Participe à l'appel de groupe", x: 75, jours: [5, 0] } // vendredi et dimanche (le live en semaine n a pas de jour fixe)
   ];
 
   function M() { return (typeof member !== 'undefined' && member) ? member : null; }
