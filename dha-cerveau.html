@@ -1718,7 +1718,7 @@ function candContactee(c){
 }
 function candProspect(c){ return S.prospects.filter(function(p){ return p.fromCand===c.id; })[0]; }
 function skelCand(){
-  return '<div class="stack"><button type="button" class="btn statsbtn" data-act="lnd-open">📊 Voir les stats de la page vidéo →</button><section class="card"><div id="cchips" style="display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px"></div><div style="margin:4px 0 8px"><button type="button" class="btn small" data-act="sel-on" id="cSel">☑️ Sélectionner</button></div><div class="plist" id="clist"></div></section></div>';
+  return '<div class="stack"><button type="button" class="btn statsbtn" data-act="lnd-open">📊 Voir les stats de la page vidéo →</button><button type="button" class="btn statsbtn" data-act="bio-open">🔗 Voir les stats du lien en bio →</button><section class="card"><div id="cchips" style="display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px"></div><div style="margin:4px 0 8px"><button type="button" class="btn small" data-act="sel-on" id="cSel">☑️ Sélectionner</button></div><div class="plist" id="clist"></div></section></div>';
 }
 /* ---------- page vidéo : conversion visiteurs → candidatures ---------- */
 var LND = {per:'30', d:null};
@@ -1933,6 +1933,56 @@ function savePerdu(id){
 function openLanding(){
   openDlg('<div class="dlg-body"><section id="landing" aria-label="Page vidéo"></section></div><div class="dlg-foot"><span></span><div class="r"><button type="button" class="btn" data-act="close">Fermer</button></div></div>');
   paintLanding();
+}
+/* ─── Lien en bio (liens/index.html) : visites, clics par bouton, inscriptions ─── */
+var BIO = {per:'7', d:null};
+var BIO_BTN = [['video','🎬 Présentation (vidéo)','video'],['ebook','📘 Ebook gratuit','ebook'],['broker','📈 Broker','broker'],['youtube','▶️ YouTube',null],['candidature','🚀 Candidature','candidature']];
+var BIO_SRC = {ig:'📸 Instagram', tt:'🎵 TikTok', yt:'▶️ YouTube', snap:'👻 Snapchat', direct:'🔗 Direct'};
+function loadBio(){
+  if(!DHA.adminKey()) return Promise.resolve();
+  var depuis = BIO.per==='all' ? null : new Date(Date.now() - Number(BIO.per)*86400000).toISOString();
+  return DHA.admin('dha_admin_bio', {p_depuis:depuis})
+    .then(function(d){ BIO.d = d || {erreur:true}; paintBio(); })
+    .catch(function(){ BIO.d = {erreur:true}; paintBio(); });
+}
+function openBio(){
+  openDlg('<div class="dlg-body"><section id="bio" aria-label="Lien en bio"></section></div><div class="dlg-foot"><span></span><div class="r"><button type="button" class="btn" data-act="close">Fermer</button></div></div>');
+  paintBio(); loadBio();
+}
+function paintBio(){
+  var box = $('#bio'); if(!box) return;
+  var chips = [['1','24 h'],['7','7 jours'],['30','30 jours'],['all','Depuis le début']].map(function(f){
+    return '<button type="button" class="chip" data-act="bio-per" data-v="'+f[0]+'" aria-pressed="'+(BIO.per===f[0])+'">'+f[1]+'</button>';
+  }).join('');
+  var h = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0">🔗 Lien en bio</h3><div style="display:flex;gap:6px;flex-wrap:wrap">'+chips+'</div></div>';
+  var d = BIO.d;
+  if(!d){ box.innerHTML = h+'<p class="sub">Chargement…</p>'; return; }
+  if(d.erreur){ box.innerHTML = h+'<p class="sub">Impossible de charger les stats du lien en bio. Lance sql/bio-liens.sql dans Supabase si ce n\'est pas déjà fait.</p>'; return; }
+  var v = d.visiteurs||0, c = d.cliqueurs||0, b = d.boutons||{}, ins = d.inscrits||{};
+  h += '<div class="kpis" style="margin-top:10px">'
+    + '<div class="kpi"><span>Visiteurs</span><b>'+fmtN(v)+'</b></div>'
+    + '<div class="kpi"><span>Ont cliqué un lien<br><small>'+lndPct(c, v)+' des visiteurs</small></span><b>'+fmtN(c)+'</b></div></div>';
+  /* bouton par bouton : clics → inscriptions */
+  h += '<div style="margin-top:14px"><b style="font-size:14px">Clics et inscriptions par bouton</b>'
+    + '<div style="overflow-x:auto"><table class="trk-tab"><thead><tr><th>Bouton</th><th>Clics</th><th>Inscrits</th></tr></thead><tbody>'
+    + BIO_BTN.map(function(x){
+        var n = b[x[0]]||0, i = x[2] ? (ins[x[2]]||0) : null;
+        return '<tr><td><b>'+x[1]+'</b><br><small>'+lndPct(n, v)+' des visiteurs</small></td><td>'+fmtN(n)+'</td><td>'+(i===null ? '<small>pas suivi</small>' : fmtN(i)+(n?'<br><small>'+lndPct(i, n)+' des clics</small>':''))+'</td></tr>';
+      }).join('')
+    + '</tbody></table></div><p class="note" style="margin:8px 0 0">« Inscrits » = inscriptions arrivées directement depuis le lien en bio (vidéo, ebook, broker, candidature). YouTube ne permet pas de savoir qui regarde.</p></div>';
+  /* jour par jour */
+  var J = d.jours||[];
+  if(J.length){
+    var jl = function(j){ var t = new Date(j+'T12:00:00'); return t.toLocaleDateString('fr-FR', {weekday:'short', day:'numeric', month:'short'}); };
+    h += '<div style="margin-top:16px"><b style="font-size:14px">Jour par jour</b><div style="overflow-x:auto"><table class="trk-tab"><thead><tr><th>Jour</th><th>Visites</th><th>🎬</th><th>📘</th><th>📈</th><th>▶️</th><th>🚀</th></tr></thead><tbody>'
+      + J.map(function(r){ return '<tr><td><b>'+esc(jl(r.j))+'</b></td><td>'+fmtN(r.v)+'</td><td>'+fmtN(r.video)+'</td><td>'+fmtN(r.ebook)+'</td><td>'+fmtN(r.broker)+'</td><td>'+fmtN(r.youtube)+'</td><td>'+fmtN(r.candidature)+'</td></tr>'; }).join('')
+      + '</tbody></table></div><p class="note" style="margin:8px 0 0">Les 30 derniers jours au maximum. 🎬 vidéo · 📘 ebook · 📈 broker · ▶️ YouTube · 🚀 candidature.</p></div>';
+  }
+  if(d.provenances && d.provenances.length){
+    h += '<div style="margin-top:14px"><b style="font-size:14px">D\'où viennent les visiteurs</b>'+d.provenances.map(function(r){ return '<div class="kpi" style="padding:7px 0"><span>'+esc(BIO_SRC[r.k]||r.k||'?')+'</span><b style="font-size:17px">'+fmtN(r.n)+'</b></div>'; }).join('')+'</div>';
+  }
+  if(!v) h += '<p class="sub" style="margin-top:10px">Pas encore de visite. Mets <b>digitalhustleracademy.digital/liens/?src=ig</b> dans ta bio Instagram et <b>…/liens/?src=tt</b> sur TikTok.</p>';
+  box.innerHTML = h;
 }
 function openCand(id){
   var c = CAND.list.filter(function(x){ return String(x.id)===String(id); })[0]; if(!c) return;
@@ -3693,6 +3743,8 @@ document.addEventListener('click', function(ev){
     case 'soc-sort': if(SOC[el.getAttribute('data-k')]){ SOC[el.getAttribute('data-k')].sort = el.getAttribute('data-v'); schedule(); } break;
     case 'soc-all': if(SOC[el.getAttribute('data-k')]){ SOC[el.getAttribute('data-k')].all = !SOC[el.getAttribute('data-k')].all; schedule(); } break;
     case 'lnd-per': LND.per = el.getAttribute('data-v'); LND.d = null; schedule(); loadLanding(); break;
+    case 'bio-open': openBio(); break;
+    case 'bio-per': BIO.per = el.getAttribute('data-v'); BIO.d = null; paintBio(); loadBio(); break;
     case 'sigf': SIGF = el.getAttribute('data-v'); schedule(); break;
     case 'perf-all': PERFS.all = !PERFS.all; schedule(); return;
     case 'perf-ok': setPerf(el.getAttribute('data-id'),'verifie','Perf vérifiée ✔'); return;
