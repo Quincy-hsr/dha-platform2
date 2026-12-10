@@ -122,6 +122,18 @@ h1,h2,.st,.of b,.app b{letter-spacing:0}
 .dp-c{background:rgba(5,9,20,.5);border-color:var(--gline)}.dp-c.best{border-color:rgba(0,212,255,.55)}.dp-c.best small,.dp-c.best b{color:var(--cyan)}
 .vid{border-color:var(--gline);border-radius:18px}
 .sticky{background:rgba(5,9,20,.88);border-top-color:var(--gline)}
+.gate{margin:26px auto 0;max-width:560px;text-align:left;padding:22px 20px;border-radius:24px;background:var(--glass);border:1px solid rgba(0,212,255,.45);box-shadow:0 0 50px rgba(0,212,255,.14)}
+.g-t{display:block;font-family:Sora,sans-serif;font-size:20px;margin-bottom:4px}
+.g-s{color:var(--dim);font-size:14.5px;margin:0 0 16px}
+.gf{display:block;margin-bottom:12px}.gf>span{display:block;font-family:Sora,sans-serif;font-weight:700;font-size:13px;margin-bottom:7px}
+.gin{width:100%;padding:14px 15px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:var(--white);font:inherit;font-size:16px}
+.gin:focus{outline:2px solid var(--cyan);outline-offset:1px}.gin.good{border-color:#00E08A}.gin.bad{border-color:#FF5A6E}
+select.gin option{color:#000}.gtel{display:flex;gap:8px}.gtel select{flex:0 0 108px;padding:0 8px}
+.gerr{color:#FF8A98;font-size:13px;margin:-4px 0 10px}.gerr:empty,.gok:empty{display:none}.gok{color:#00E08A;font-size:13px;margin-top:6px}
+.gswap{display:block;margin:-2px 0 14px;padding:6px 0;border:0;background:none;color:var(--cyan);font:inherit;font-size:13.5px;text-decoration:underline;cursor:pointer}
+.gate .btn{width:100%;margin:0}
+.uidbox{border-color:rgba(0,212,255,.45)!important}
+.uidf{display:flex;gap:8px;margin-top:12px}.uidf .gin{flex:1}.uidf .mini-btn{margin:0;border:0;cursor:pointer}
 @media(prefers-reduced-motion:reduce){.btn,.btn::after{animation:none}html{scroll-behavior:auto}.sticky{transition:none}}
 </style>
 <style>.tib{margin-top:14px;border-radius:14px;border:1px solid rgba(0,212,255,0.4);background:rgba(0,212,255,0.05);overflow:hidden}.tib>summary{cursor:pointer;list-style:none;padding:14px 16px;font-weight:700;color:#E8F4FF;display:flex;align-items:center;gap:10px}.tib>summary::-webkit-details-marker{display:none}.tib>summary::after{content:"▾";margin-left:auto;color:#00D4FF;transition:transform .2s}.tib[open]>summary::after{transform:rotate(180deg)}.tib>summary:focus-visible{outline:2px solid #FFD700;outline-offset:-2px}.tib-b{padding:0 16px 16px;font-size:14px;line-height:1.55;color:rgba(232,244,255,.75)}.tib-gal{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 10px;margin:10px 0 4px;-webkit-overflow-scrolling:touch}.tib-gal img{flex:0 0 min(62%,260px);width:min(62%,260px);height:auto;border-radius:12px;border:1px solid rgba(255,255,255,.12);scroll-snap-align:start}.tib-hint{font-size:12px;color:rgba(232,244,255,.5);margin-bottom:12px}.tib-ib{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0;padding:12px 14px;border-radius:12px;background:#050914;border:1px solid rgba(255,215,0,.45)}.tib-ib b{font-family:Sora,sans-serif;font-size:20px;letter-spacing:2px;color:#FFD700}.tib-ib small{display:block;font-size:11px;letter-spacing:1px;color:rgba(232,244,255,.55)}.tib-ib button{margin-left:auto;padding:9px 14px;border-radius:10px;border:1px solid rgba(255,215,0,.5);background:rgba(255,215,0,.1);color:#FFD700;font-weight:700;cursor:pointer}.tib-ib button:focus-visible{outline:2px solid #00D4FF;outline-offset:2px}.tib ol{margin:8px 0 10px 18px}.tib ol li{margin-bottom:4px}.tib ol b{color:#fff}</style>
@@ -139,6 +151,17 @@ h1,h2,.st,.of b,.app b{letter-spacing:0}
 </div>
 <figure class="h-pic"><img src="quincy-broker.jpg" alt="Quincy, fondateur de la DHA, à son bureau avec son téléphone" width="886" height="900"/><figcaption><b>Quincy</b> · fondateur de la DHA</figcaption></figure>
 </div>
+<form class="gate" id="gate" novalidate>
+<b class="g-t">Inscris-toi pour voir les étapes</b>
+<p class="g-s">Gratuit. Ça me permet de te suivre et de t'aider si tu bloques.</p>
+<label class="gf"><span>Ton prénom</span><input class="gin" id="g-prenom" autocomplete="given-name" maxlength="40" enterkeyhint="next"/></label>
+<div class="gerr" id="ge-prenom"></div>
+<div class="gf"><span id="g-tell">Ton WhatsApp</span><div class="gtel"><select class="gin" id="g-indic" aria-label="Indicatif du pays"></select><input class="gin" id="g-tel" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="06 12 34 56 78" aria-labelledby="g-tell" enterkeyhint="go"/></div><div class="gok" id="g-telok"></div></div>
+<div class="gerr" id="ge-contact"></div>
+<button type="button" class="gswap" id="g-swap">Pas de WhatsApp ? Je préfère les SMS</button>
+<button type="submit" class="btn" id="g-go">VOIR LES ÉTAPES</button>
+</form>
+<div id="vt-open" hidden>
 <a class="btn vlink" id="cta-top" href="#" target="_blank" rel="noopener sponsored"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg> OUVRIR MON COMPTE VANTAGE</a>
 <p class="small">Lien partenaire · l'ouverture du compte est gratuite</p>
 <div class="chips"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/></svg> <b>Appli mobile</b> + MetaTrader 5</span><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18h16l-2-7H6z"/><path d="M8 11l1.5-5h5L16 11"/></svg> <b>Or</b>, forex, indices</span><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8S10 3 7.5 4.5 9 8 12 8zm0 0s2-5 4.5-3.5S15 8 12 8z"/></svg> <b>Bonus</b> sur ton 1er dépôt</span></div>
@@ -147,8 +170,10 @@ h1,h2,.st,.of b,.app b{letter-spacing:0}
 <div><b>L'appli à installer : Vantage</b><span>Cherche « Vantage » sur l'App Store ou Google Play : c'est cette icône. C'est là que tu vérifies ton compte, fais ton dépôt et suis tes trades.</span></div>
 </div>
 <div class="must" role="note"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg> <b>Inscris-toi bien avec mon lien.</b> C'est grâce à lui que je vois ton compte et que je peux t'aider si tu bloques à une étape.</div>
+</div>
 </section>
 
+<div id="vt-rest" hidden>
   <details class="tib"><summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h13l-3-3M20 17H7l3 3"/></svg> Tu as déjà un compte Vantage ? Transfère-le vers la DHA</summary><div class="tib-b">
   Pas besoin de recréer un compte : relie ton compte actuel à la DHA en 2 minutes depuis l'appli Vantage.
   <div class="tib-gal" tabindex="0" aria-label="Tuto en images, fais défiler"><img src="videos/transfert-ib-1.jpg" alt="Étape 1 : sur l'accueil, touche ta photo de profil en haut à gauche" loading="lazy"><img src="videos/transfert-ib-2.jpg" alt="Étape 2 : descends et touche Transfert IB/CPA/Ventes" loading="lazy"><img src="videos/transfert-ib-3.jpg" alt="Étape 3 : remplis le formulaire, type IB, numéro 32376814, raison, coche les 2 cases" loading="lazy"><img src="videos/transfert-ib-4.jpg" alt="Étape 4 : touche Soumettre, le statut passe En cours" loading="lazy"></div>
@@ -171,6 +196,13 @@ h1,h2,.st,.of b,.app b{letter-spacing:0}
     <div class="sp">Inscris-toi avec mon lien, remplis ton profil et valide ton identité (pièce d'identité + justificatif de domicile). La validation prend en général <b>quelques heures</b>.</div>
     <a class="mini-btn vlink" href="#" target="_blank" rel="noopener sponsored"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg> OUVRIR MON COMPTE</a>
     <div class="vid"><div class="vid-h"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg> TUTO · CRÉER SON COMPTE + VÉRIFICATION · 1 MIN 48</div><video controls playsinline preload="none" poster="videos/vantage-1-compte.jpg" aria-label="Créer son compte Vantage et le vérifier"><source src="videos/vantage-1-compte.mp4" type="video/mp4"></video></div>
+  </div></div>
+
+  <div class="step uidbox" id="uidbox"><div class="num">✓</div><div>
+    <div class="st">ENVOIE-MOI TON UID VANTAGE</div>
+    <div class="sp">Une fois ton compte créé, envoie ton <b>numéro UID</b> ici : je relie ton compte au mien pour pouvoir t'aider. Tu le trouves dans l'appli Vantage : ton profil en haut à gauche, sous ton pseudo.</div>
+    <form class="uidf" id="uidf" novalidate><input class="gin" id="g-uid" inputmode="numeric" autocomplete="off" maxlength="30" placeholder="Ex. 12345678" aria-label="Ton UID Vantage"/><button type="submit" class="mini-btn" id="uid-go">ENVOYER</button></form>
+    <div class="gerr" id="ge-uid"></div><div class="gok" id="uid-ok"></div>
   </div></div>
 
   <div class="step"><div class="num">2</div><div>
@@ -229,6 +261,7 @@ h1,h2,.st,.of b,.app b{letter-spacing:0}
 </div>
 </section>
 
+</div>
 <p class="warn">Lien partenaire : je peux être rémunéré par Vantage si tu ouvres un compte avec ce lien, sans aucun coût pour toi.<br>Le trading de CFD comporte un risque élevé de perte en capital. Ce contenu n'est pas un conseil en investissement.<br>© 2026 Digital Hustler Academy</p>
 </div>
 
@@ -242,6 +275,61 @@ document.querySelectorAll('.vlink').forEach(function (a) { a.href = LIEN_VANTAGE
   var st = document.getElementById('sticky'), top = document.getElementById('cta-top');
   if (!('IntersectionObserver' in window)) return;
   new IntersectionObserver(function (e) { st.classList.toggle('on', !e[0].isIntersecting && e[0].boundingClientRect.top < 0); }).observe(top);
+})();
+</script>
+<script>
+/* ─── Inscription avant les étapes (broker) → Cerveau « Tous les membres » ─── */
+(function(){
+  var SB_URL = 'https://kdetwppxsfoagyndrlzr.supabase.co';
+  var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtkZXR3cHB4c2ZvYWd5bmRybHpyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzcyMzM3NjQsImV4cCI6MjA5MjgwOTc2NH0.OodaFQKEHcncDYdO6uM121NAUbyxD4UxpptSjzzZOi0';
+  function rpc(fn, body){ return fetch(SB_URL + '/rest/v1/rpc/' + fn, { method:'POST', headers:{ 'apikey':SB_KEY, 'Authorization':'Bearer '+SB_KEY, 'Content-Type':'application/json' }, body: JSON.stringify(body) }).then(function(r){ return r.json(); }); }
+  function get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
+  function set(k,v){ try { localStorage.setItem(k,v); } catch(e){} }
+  var src = 'broker'; try { var q = new URLSearchParams(location.search).get('src'); if(q) src = 'broker · ' + q; } catch(e){}
+  function ouvrir(scroll){
+    document.getElementById('gate').hidden = true;
+    document.getElementById('vt-open').hidden = false;
+    document.getElementById('vt-rest').hidden = false;
+    var u = get('dha_broker_uid'); if(u){ document.getElementById('g-uid').value = u; document.getElementById('uid-ok').textContent = '✓ UID envoyé, merci !'; }
+    if(scroll) setTimeout(function(){ document.getElementById('cta-top').scrollIntoView({behavior:'smooth', block:'center'}); }, 100);
+  }
+  document.getElementById('sticky').style.visibility = 'hidden';
+  if(get('dha_broker_ok') === '1'){ ouvrir(false); document.getElementById('sticky').style.visibility = ''; }
+  var IND = [['🇫🇷 +33','33',9,1],['🇬🇵 +590','590',9,1],['🇲🇶 +596','596',9,1],['🇬🇫 +594','594',9,1],['🇷🇪 +262','262',9,1],['🇧🇪 +32','32',[8,9],1],['🇨🇭 +41','41',9,1],['🇱🇺 +352','352',[6,11],0],['🇨🇦 +1','1',10,0],['🇲🇦 +212','212',9,1],['🇩🇿 +213','213',9,1],['🇹🇳 +216','216',8,0],['🇸🇳 +221','221',9,0],['🇨🇮 +225','225',10,0],['🇨🇲 +237','237',9,0],['🇨🇩 +243','243',9,1],['🌍 Autre','',0,0]];
+  var gi = document.getElementById('g-indic'), gt = document.getElementById('g-tel'), MODE = 'WhatsApp';
+  gi.innerHTML = IND.map(function(x,i){ return '<option value="'+i+'">'+x[0]+'</option>'; }).join('');
+  document.getElementById('g-swap').addEventListener('click', function(){ MODE = MODE==='Téléphone' ? 'WhatsApp' : 'Téléphone'; var sms = MODE==='Téléphone'; document.getElementById('g-tell').textContent = sms ? 'Ton numéro (SMS)' : 'Ton WhatsApp'; this.textContent = sms ? 'Mettre plutôt mon WhatsApp' : 'Pas de WhatsApp ? Je préfère les SMS'; gt.focus(); });
+  function telCheck(){
+    var d = gt.value.trim().replace(/[^\d+]/g,''), x = IND[+gi.value];
+    if(/^(\+|00)/.test(d)){ var n = d.replace(/^\+|^00/,''); return n.length>=8 && n.length<=15 ? '+'+n : null; }
+    if(!x[1]) return null;
+    var nat = d.replace(/\D/g,''); if(x[3]) nat = nat.replace(/^0/,'');
+    var ok = Array.isArray(x[2]) ? (x[2][1]>x[2][0]+1 ? nat.length>=x[2][0]&&nat.length<=x[2][1] : x[2].indexOf(nat.length)>-1) : nat.length===x[2];
+    if(ok && x[1]==='33' && !/^[1-79]/.test(nat)) ok = false;
+    return ok ? '+'+x[1]+nat : null;
+  }
+  gt.addEventListener('input', function(){ var v = telCheck(); gt.classList.toggle('good', !!v); if(v){ gt.classList.remove('bad'); document.getElementById('ge-contact').textContent=''; } document.getElementById('g-telok').textContent = v ? '✓ Numéro valide' : ''; });
+  document.getElementById('g-prenom').addEventListener('input', function(){ document.getElementById('ge-prenom').textContent=''; });
+  document.getElementById('g-prenom').addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); gt.focus(); } });
+  document.getElementById('gate').addEventListener('submit', function(e){
+    e.preventDefault();
+    var pr = document.getElementById('g-prenom').value.trim(), tel = telCheck(), bad = false;
+    document.getElementById('ge-prenom').textContent = pr ? '' : 'Indique ton prénom.'; if(!pr) bad = true;
+    if(!tel){ document.getElementById('ge-contact').textContent = 'Numéro invalide. Ex : 06 12 34 56 78. Numéro étranger : change le pays à gauche ou écris l\'indicatif (+…).'; gt.classList.add('bad'); bad = true; }
+    if(bad) return;
+    var b = document.getElementById('g-go'); b.disabled = true; b.textContent = 'Un instant…';
+    var fin = function(){ set('dha_broker_ok','1'); document.getElementById('sticky').style.visibility = ''; ouvrir(true); };
+    rpc('dha_vsl_lead_add', { p_prenom:pr, p_telephone:tel, p_email:null, p_source:src.slice(0,80), p_canal:MODE, p_origine:'broker' })
+      .then(function(d){ if(d && d.id) set('dha_broker_id', d.id); }).catch(function(){}).then(fin);
+  });
+  document.getElementById('uidf').addEventListener('submit', function(e){
+    e.preventDefault();
+    var u = document.getElementById('g-uid').value.replace(/\s/g,''), id = get('dha_broker_id'), er = document.getElementById('ge-uid'), ok = document.getElementById('uid-ok');
+    if(!/^[0-9A-Za-z]{4,30}$/.test(u)){ er.textContent = 'UID invalide : recopie le numéro sous ton pseudo dans l\'appli Vantage.'; ok.textContent=''; return; }
+    er.textContent = '';
+    if(!id){ ok.textContent = 'Envoie-le-moi sur WhatsApp, je le note.'; return; }
+    rpc('dha_vsl_lead_uid', { p_id:id, p_uid:u }).then(function(d){ if(d && d.ok){ set('dha_broker_uid', u); ok.textContent = '✓ UID envoyé, merci !'; } else { er.textContent = 'Échec de l\'envoi, réessaie.'; } }).catch(function(){ er.textContent = 'Échec de l\'envoi, réessaie.'; });
+  });
 })();
 </script>
 <script src="dha-priv.js"></script>

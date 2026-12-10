@@ -157,6 +157,10 @@ textarea{resize:vertical;min-height:84px}
 .ccheck{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:10px;border:1px solid var(--line);font-size:14px;font-weight:600;cursor:pointer}.ccheck input{width:18px;height:18px;margin:0;accent-color:var(--gain)}
 .obj-seg{display:flex;flex-wrap:wrap;gap:6px}.obj-seg button{flex:0 0 auto}
 .badge.cnew{background:#2B6CFF;color:#fff;border:0}
+.tcard .t-l{display:flex;gap:10px;margin-top:8px;font-size:14px;line-height:1.5}.tcard .t-l b{flex:0 0 74px;color:var(--muted);font-weight:600}.tcard .t-l span{flex:1;min-width:0}
+.t-warn{margin-top:8px;padding:6px 10px;border-radius:10px;background:rgba(232,163,61,.12);color:#E8A33D;font-size:13px;font-weight:700;display:inline-block}
+.tk{padding:4px 10px;border-radius:99px;font-size:12px;font-weight:700;border:1px solid var(--line);white-space:nowrap}.tk-broker{color:#00D4FF;border-color:rgba(0,212,255,.5)}.tk-copy{color:#00E08A;border-color:rgba(0,224,138,.5)}.tk-750{color:#FFD24A;border-color:rgba(255,210,74,.6)}.tk-500{color:#9DB4FF;border-color:rgba(157,180,255,.5)}
+#tchips{flex-wrap:wrap}
 .rl-row{display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap}.rl-dots{display:inline-flex;gap:4px}.rl-dot{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--muted);display:inline-block}.rl-dot.on{background:var(--gain);border-color:var(--gain)}.rl-st{font-size:13px;color:var(--muted)}.rl-st.due{color:#E8A33D;font-weight:700}
 .p-handle{all:unset;cursor:pointer;font-weight:600;font-size:15px;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
 .p-handle:hover{text-decoration-color:var(--ink)}
@@ -911,12 +915,12 @@ function groupBy(list, logs, keyFn){
 function schedule(){ if(raf) return; raf = requestAnimationFrame(function(){ raf = 0; render(); }); }
 
 var TABS = {
-  more:'Plus', home:'Accueil', perdus:'Prospects perdus', stats:'Mes stats', cand:'Candidatures', membres:'Parrainages & comptes de la plateforme', copy:'Copy trading',
+  tous:'Tous les membres', more:'Plus', home:'Accueil', perdus:'Prospects perdus', stats:'Mes stats', cand:'Candidatures', membres:'Parrainages & comptes de la plateforme', copy:'Copy trading',
   funnel:'Entonnoir', content:'Contenu', prospects:'Prospects', launches:'Lancements programmés', clients:'Membres', objectifs:'Objectifs', brain:'Analyse IA', retours:'Retours des membres', avis:'Avis des membres'
 };
 
 var NAV_TABS = ['home','prospects','clients','cand','more'];
-var NAV_ICON = {avis:'⭐', copy:'📡', more:'☰', perdus:'🚫', home:'🏠', stats:'📊', cand:'📝', membres:'👥', objectifs:'🎯', funnel:'📉', prospects:'💬', clients:'🎓', content:'🎬', launches:'🚀', brain:'🤖', retours:'🛠️'};
+var NAV_ICON = {tous:'🗂️', avis:'⭐', copy:'📡', more:'☰', perdus:'🚫', home:'🏠', stats:'📊', cand:'📝', membres:'👥', objectifs:'🎯', funnel:'📉', prospects:'💬', clients:'🎓', content:'🎬', launches:'🚀', brain:'🤖', retours:'🛠️'};
 var NAV_SHORT = {avis:'Avis', copy:'Copy', more:'Plus', perdus:'Perdus', home:'Accueil', stats:'Stats', cand:'Candid.', membres:'Membres', objectifs:'Objectifs', funnel:'Entonnoir', prospects:'Prospects', clients:'Membres', content:'Contenu', launches:'Lancements', brain:'IA', retours:'Retours'};
 function paintNav(){
   $('#nav').innerHTML = NAV_TABS.map(function(k){
@@ -3062,8 +3066,71 @@ function paintContent(){
 }
 
 /* ---------- vue : clients ---------- */
+
+/* ─── Vue d'ensemble : tous les membres, quel que soit le modèle ─── */
+var TOUS = {f:'all', q:''};
+var T_KIND = [['all','Tous'],['broker','🏦 Broker'],['copy','📈 Copy trading'],['180','🎓 Essentiel'],['500','👥 Groupe'],['750','⭐ 1:1']];
+var T_LBL = {broker:'Broker seul', copy:'Copy trading seul', '180':'Essentiel · 180 €', '500':'Groupe · 500 €', '750':'1:1 · 750 €', medium:'Ancien forfait'};
+function waNum(t){ var d = String(t||'').replace(/\D/g,''); if(/^0\d{9}$/.test(d)) d = '33'+d.slice(1); return d.length>=8 ? d : ''; }
+function tousList(){
+  var cp = {}; CPL.list.forEach(function(x){ cp[x.id] = x; });
+  var tels = {}, out = [];
+  PLAT.members.forEach(function(m){
+    var k = telKey(m.telephone); if(k) tels[k] = 1;
+    var c = cp[m.id] || null, kind = m.pack==='copy' ? 'copy' : (['180','500','750','medium'].indexOf(String(m.pack))>=0 ? String(m.pack) : 'autre');
+    var fiche = S.clients.filter(function(x){ return x.pseudo && normPseudo(x.pseudo)===normPseudo(m.pseudo); })[0] || null;
+    out.push({src:'plat', kind:kind, id:m.id, prenom:m.prenom, nom:m.nom, pseudo:m.pseudo, tel:m.telephone, uid:(c&&c.uid)||m.copy_uid||'', depuis:m.date_inscription, xp:m.xp||0, actif:m.actif!==false, packOk:m.pack_valide,
+      copy:!!(m.copy_trading || m.pack==='copy' || (c&&c.acces)), abo:(c&&c.abo)||m.copy_abo||'', acces:!!(c&&c.acces), etapes:c?c.etapes:null, aboFin:(c&&c.abo_fin)||m.copy_abo_fin||'', preuve:c?c.preuve:null, total:c?c.total:null,
+      last:(PLAT.last||{})[normPseudo(m.pseudo)]||0, fiche:fiche});
+  });
+  var seen = {};
+  LEADS.list.filter(function(l){ return l.origine==='broker'; }).forEach(function(l){
+    var k = telKey(l.telephone); if(k && (tels[k] || seen[k])) return; if(k) seen[k] = 1;
+    out.push({src:'broker', kind:'broker', id:l.id, prenom:l.prenom, tel:l.telephone, uid:l.uid||'', depuis:l.created_at, uidAt:l.uid_at, contacte:l.contacte, last:new Date(l.uid_at||l.created_at).getTime()});
+  });
+  return out;
+}
+function skelTous(){
+  return '<div class="stack"><section class="card"><h2 style="margin:0 0 4px">🗂️ Tous les membres</h2><p class="sub" style="margin:0 0 12px">Broker seul, copy trading, Essentiel, Groupe, 1:1 : chaque personne avec son contact, son offre, ses paiements, son dépôt et son activité.</p>'
+    +'<div class="seg" id="tchips" role="group" aria-label="Filtrer par modèle"></div>'
+    +'<input type="search" id="tq" autocomplete="off" placeholder="Rechercher (prénom, pseudo, téléphone, UID)" aria-label="Rechercher un membre" value="'+esc(TOUS.q)+'" style="margin-top:12px"></section><div id="tlist" class="stack"></div></div>';
+}
+function tousCard(x){
+  var nom = [x.prenom, x.nom].filter(Boolean).join(' ') || (x.pseudo ? '@'+x.pseudo : '?');
+  var wa = waNum(x.tel), jours = x.last ? Math.floor((Date.now()-x.last)/864e5) : null;
+  var inactif = x.src==='plat' && (jours===null || jours>=7);
+  var L = [];
+  L.push('<div class="t-l"><b>Contact</b><span>'+(x.tel?esc(x.tel):'pas de numéro')+(x.pseudo?' · @'+esc(x.pseudo):'')+' · UID : '+(x.uid?'<b>'+esc(x.uid)+'</b>':'<span style="color:var(--muted)">pas encore</span>')+(x.depuis?' · arrivé le '+new Date(x.depuis).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'}):'')+'</span></div>');
+  if(x.src==='plat'){
+    var ab = x.abo==='actif' ? '<span style="color:var(--gain)">actif</span>' : x.abo==='echec' ? '<span style="color:var(--leak)">paiement échoué</span>' : x.abo ? esc(x.abo) : (x.kind==='500'||x.kind==='750' ? 'inclus' : '—');
+    L.push('<div class="t-l"><b>Offre</b><span>'+esc(T_LBL[x.kind]||'Sans offre')+(x.packOk===false?' · <span style="color:#E8A33D">offre à vérifier</span>':'')+(x.copy?' · copy : '+ab+(x.aboFin?' · prochain prélèvement le '+new Date(x.aboFin).toLocaleDateString('fr-FR',{day:'numeric',month:'short'}):''):'')+'</span></div>');
+    var pv = x.acces ? '<span style="color:var(--gain)">dépôt validé · dans les canaux</span>' : x.preuve==='attente' ? '<span style="color:#E8A33D">preuve à valider</span>' : x.preuve==='refuse' ? '<span style="color:var(--leak)">preuve refusée</span>' : x.preuve ? esc(x.preuve) : 'pas de preuve envoyée'+(x.etapes!=null?' · '+x.etapes+'/5 étapes':'');
+    L.push('<div class="t-l"><b>Dépôt</b><span>'+(x.copy||x.uid?pv:'—')+(x.total?' · résultats déclarés : '+(Number(x.total)>=0?'+':'')+fmtN(x.total)+' €':'')+'</span></div>');
+    L.push('<div class="t-l"><b>Activité</b><span>⚡ '+fmtN(x.xp)+' XP · niveau '+levelOf(x.xp)+' · '+(x.last?'vu '+ago(x.last):'jamais vu sur la plateforme')+(x.actif?'':' · 🚫 accès retiré')+'</span></div>');
+  } else {
+    L.push('<div class="t-l"><b>Suivi</b><span>'+(x.uid?'UID envoyé'+(x.uidAt?' le '+new Date(x.uidAt).toLocaleDateString('fr-FR',{day:'numeric',month:'short'}):''):'<span style="color:#E8A33D">pas encore d\'UID : compte peut-être pas créé</span>')+(x.contacte?' · ✅ contacté':'')+'</span></div>');
+  }
+  var msg = x.src==='broker' ? (x.uid ? 'Salut '+(x.prenom||'')+' 👋 C\'est Quincy. J\'ai bien reçu ton UID, ton compte Vantage est relié. Tu as pu faire ton premier dépôt ?' : 'Salut '+(x.prenom||'')+' 👋 C\'est Quincy. Tu as pu créer ton compte Vantage ? Si tu bloques à une étape, dis-moi.')
+    : inactif ? 'Salut '+(x.prenom||'')+' 👋 C\'est Quincy. Ça fait quelques jours que je ne te vois plus sur la plateforme, tout va bien ? Tu en es où ?' : 'Salut '+(x.prenom||'')+' 👋 C\'est Quincy. Comment ça avance de ton côté ?';
+  var acts = (wa?'<a class="btn small'+(inactif||x.src==='broker'?' primary':'')+'" href="https://wa.me/'+wa+'?text='+encodeURIComponent(msg)+'" target="_blank" rel="noopener">💬 '+(inactif?'Relancer':'Écrire')+'</a>':'')
+    +(x.fiche?'<button type="button" class="btn small" data-act="open-client" data-id="'+esc(x.fiche.id)+'">📋 Fiche</button>':'')
+    +(x.src==='broker'?'<label class="ccheck"><input type="checkbox" data-act="lead-contacte" data-id="'+esc(x.id)+'"'+(x.contacte?' checked':'')+'> Contacté</label>':'');
+  return '<article class="card tcard"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap"><h3 style="margin:0">'+esc(nom)+(x.pseudo&&x.prenom?' <span class="sub" style="font-size:13px;font-weight:500">@'+esc(x.pseudo)+'</span>':'')+'</h3><span class="tk tk-'+esc(x.kind)+'">'+esc(T_LBL[x.kind]||'Compte sans offre')+'</span></div>'
+    +(inactif&&x.actif!==false?'<div class="t-warn">⚠️ '+(jours===null?'Jamais connecté':'Inactif depuis '+jours+' jours')+'</div>':'')
+    +L.join('')+'<div class="p-actions" style="margin:10px 0 0">'+acts+'</div></article>';
+}
+function paintTous(){
+  if(!$('#tlist')) return;
+  if(!LEADS.ok) loadLeads(); if(!CPL.ok) loadCopyListe();
+  var all = tousList(), q = TOUS.q.trim().toLowerCase();
+  var cnt = {all:all.length}; all.forEach(function(x){ cnt[x.kind] = (cnt[x.kind]||0)+1; });
+  $('#tchips').innerHTML = T_KIND.map(function(k){ return '<button type="button" data-act="tous-f" data-v="'+k[0]+'" aria-pressed="'+(TOUS.f===k[0])+'">'+k[1]+' <b>'+(cnt[k[0]]||0)+'</b></button>'; }).join('');
+  var L = all.filter(function(x){ return (TOUS.f==='all' || x.kind===TOUS.f) && (!q || [x.prenom,x.nom,x.pseudo,x.tel,x.uid].join(' ').toLowerCase().indexOf(q)>=0); })
+    .sort(function(a,b){ return (b.last||0)-(a.last||0); });
+  $('#tlist').innerHTML = L.length ? L.map(tousCard).join('') : '<div class="empty">'+(PLAT.members.length||LEADS.ok?'Personne dans cette catégorie.':'Chargement…')+'</div>';
+}
 function skelClients(){
-  return '<div class="stack"><div id="ctype" class="ctype"></div><div id="cash"></div><div id="relance"></div><div id="linkBanner"></div><div class="qk-row"><input type="search" id="mq" autocomplete="off" value="'+esc(S.mq||'')+'" placeholder="Rechercher un membre (pseudo, nom, email, tél.)" aria-label="Rechercher un membre"><button type="button" class="btn primary" data-act="xpg-open">⚡ XP en groupe</button></div><div class="toolbar" style="margin:0"><div id="cfilt" style="display:flex;flex-wrap:wrap;gap:8px"></div><span style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" data-act="sel-on" id="mSel">☑️ Sélectionner</button><button type="button" class="btn" data-act="new-client">+ Nouvelle fiche</button></span></div><div class="grid" id="cg"></div>'
+  return '<div class="stack"><button type="button" class="btn" data-act="tab" data-tab="tous" style="align-self:flex-start">🗂️ Vue d\'ensemble : tous les membres (broker, copy, Essentiel, Groupe, 1:1) →</button><div id="ctype" class="ctype"></div><div id="cash"></div><div id="relance"></div><div id="linkBanner"></div><div class="qk-row"><input type="search" id="mq" autocomplete="off" value="'+esc(S.mq||'')+'" placeholder="Rechercher un membre (pseudo, nom, email, tél.)" aria-label="Rechercher un membre"><button type="button" class="btn primary" data-act="xpg-open">⚡ XP en groupe</button></div><div class="toolbar" style="margin:0"><div id="cfilt" style="display:flex;flex-wrap:wrap;gap:8px"></div><span style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" data-act="sel-on" id="mSel">☑️ Sélectionner</button><button type="button" class="btn" data-act="new-client">+ Nouvelle fiche</button></span></div><div class="grid" id="cg"></div>'
     +'<details class="card tools" id="ctools"><summary><b>🛠️ Outils</b> <span class="sub" id="ctoolsN">perfs, lives, copy trading, parrainages</span></summary><div class="stack" style="margin-top:14px"><div id="perfsv"></div><div id="lives"></div><div id="copycfg"></div><span style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn" data-act="tab" data-tab="membres">🤝 Parrainages &amp; comptes</button><span id="clexp"></span></span></div></details></div>';
 }
 function paintClients(){
@@ -3756,6 +3823,7 @@ document.addEventListener('click', function(ev){
       break;
     case 'close': closeDlg(); break;
     case 'new-client': openClient({id:uid(), name:'', status:'actif', price:0, goal:'', offer:'', startAt:Date.now(), checkins:[], onb:{}, mil:{}, demoGoal:'', rdv:false, prospectId:null}); break;
+    case 'tous-f': TOUS.f = el.getAttribute('data-v'); paintTous(); break;
     case 'open-client': var c = byId(S.clients); if(c) openClient(c); break;
     case 'add-checkin':
       var note = $('#cdNote').value.trim();
@@ -3808,6 +3876,7 @@ document.addEventListener('input', function(ev){
   if(ev.target && ev.target.id){ var hp = document.querySelector('.hprev[data-for="'+ev.target.id+'"]'); if(hp){ var pe = hp.getAttribute('data-plat'), pl = pe && $('#'+pe) ? $('#'+pe).value : hp.getAttribute('data-platv'); hp.innerHTML = lienPreview(ev.target.value.split(/[\n,;]/)[0], pl); } }
   if(ev.target && ev.target.id==='jfN'){ if(JF.ch==='new') JF.ch = null; jrPaintMatches(); }
   if(ev.target && ev.target.id==='mq'){ S.mq = ev.target.value; paintClients(); }
+  if(ev.target && ev.target.id==='tq'){ TOUS.q = ev.target.value; paintTous(); }
   if(ev.target && ev.target.id==='xpgS'){ XPG.s = ev.target.value; paintXpg(); }
   if(ev.target && ev.target.id==='aiQ'){ /* rien */ }
 });
@@ -4228,7 +4297,7 @@ function quickPay(id, n){
   }).catch(function(){});
 }
 function openMore(){
-  var items = [['copy','Copy trading'],['objectifs','Objectifs'],['launches','Lancements programmés'],['content','Contenu'],['retours','Retours des membres'],['avis','Avis des membres'],['stats','Mes stats'],['funnel','Entonnoir'],['perdus','Prospects perdus'],['membres','Parrainages & comptes'],['brain','Analyse IA']];
+  var items = [['tous','Tous les membres'],['copy','Copy trading'],['objectifs','Objectifs'],['launches','Lancements programmés'],['content','Contenu'],['retours','Retours des membres'],['avis','Avis des membres'],['stats','Mes stats'],['funnel','Entonnoir'],['perdus','Prospects perdus'],['membres','Parrainages & comptes'],['brain','Analyse IA']];
   var nSig = SIG.list.filter(function(x){ return x.statut==='nouveau'; }).length;
   openDlg('<div class="dlg-body"><h2 id="dlgTitle">Plus</h2><div class="qk-grid">'+items.map(function(k){
     return '<button type="button" class="qk-tile" data-act="tab" data-tab="'+k[0]+'"><span class="qk-ic">'+NAV_ICON[k[0]]+'</span><b>'+esc(k[1])+'</b>'+(k[0]==='retours'&&nSig?'<small>'+nSig+' nouveau'+(nSig>1?'x':'')+'</small>':'')+'</button>';
@@ -4267,8 +4336,8 @@ document.addEventListener('click', function(ev){
 });
 
 /* ---------- démarrage ---------- */
-var SKEL = {avis:skelAvis, copy:skelCopy, retours:skelRetours, cand:skelCand, perdus:skelLost, home:skelHome, stats:skelStats, membres:skelEmbed, funnel:skelFunnel, objectifs:skelGoals, launches:skelLaunches, prospects:skelProspects, content:skelContent, clients:skelClients, brain:skelBrain};
-var PAINT = {avis:paintAvis, copy:paintCopyTab, retours:paintRetours, cand:paintCand, perdus:paintLost, home:paintHome, stats:paintStats, membres:function(){}, funnel:paintFunnel, objectifs:paintGoals, launches:paintLaunches, prospects:paintProspects, content:paintContent, clients:paintClients, brain:function(){}};
+var SKEL = {tous:skelTous, avis:skelAvis, copy:skelCopy, retours:skelRetours, cand:skelCand, perdus:skelLost, home:skelHome, stats:skelStats, membres:skelEmbed, funnel:skelFunnel, objectifs:skelGoals, launches:skelLaunches, prospects:skelProspects, content:skelContent, clients:skelClients, brain:skelBrain};
+var PAINT = {tous:paintTous, avis:paintAvis, copy:paintCopyTab, retours:paintRetours, cand:paintCand, perdus:paintLost, home:paintHome, stats:paintStats, membres:function(){}, funnel:paintFunnel, objectifs:paintGoals, launches:paintLaunches, prospects:paintProspects, content:paintContent, clients:paintClients, brain:function(){}};
 
 function use(name){
   try{ if(window.claude && typeof window.claude.use==='function') return Promise.resolve(window.claude.use(name)).catch(function(){ return null; }); }catch(e){}
