@@ -841,6 +841,15 @@ function monthOf(c){ return Math.floor((Date.now()-(c.startAt||Date.now()))/(30*
 function stepsDone(c){ var n = 0; ONB.forEach(function(k){ if((c.onb||{})[k[0]]) n++; }); MILES.forEach(function(k){ if((c.mil||{})[k[0]]) n++; }); return n; }
 function paidOf(c){ return c.payMulti ? (c.payments||[]).reduce(function(t,x){ return t+(Number(x.amount)||0); },0) : (Number(c.price)||0); }
 function remainingOf(c){ return Math.max(0, (Number(c.price)||0) - paidOf(c)); }
+/* Prochaine échéance (paiement en plusieurs fois) : date choisie dans la fiche, sinon 30 jours après le dernier paiement */
+function nextDue(c){
+  if(!c || !c.payMulti || remainingOf(c)<=0) return 0;
+  var last = (c.payments||[]).reduce(function(t,x){ return Math.max(t, Number(x.at)||0); },0);
+  if(c.payNext && c.payNext > last) return c.payNext;
+  return (last || c.startAt || Date.now()) + 30*86400000;
+}
+function dueTxt(c){ var d = nextDue(c); if(!d) return ''; var late = d < new Date().setHours(0,0,0,0);
+  return (late?'<span style="color:var(--leak);font-weight:700">échéance dépassée</span> (le ':'prochaine échéance le ')+new Date(d).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})+(late?')':''); }
 function modsDoneCount(c){ var n = 0, m = c.mods||{}; for(var i=1;i<=MODULES;i++){ if(isAutoMod(c,i) ? autoDone(c,i) : m['v'+i]) n++; } return n; }
 function modsMastered(c){ var n = 0, m = c.mods||{}; for(var i=1;i<=MODULES;i++){ if(m['x'+i]) n++; } return n; }
 function lastTouch(c){ var l = (c.checkins||[])[0]; return (l && l.at) || c.startAt || Date.now(); }
@@ -2369,8 +2378,7 @@ function paintTracker(a, b){
   /* --- 3. Argent à venir --- */
   var now = Date.now(), finMois = new Date(new Date().getFullYear(), new Date().getMonth()+1, 1).getTime();
   var att = S.clients.filter(function(c){ return c.status!=='perdu' && c.payMulti && remainingOf(c)>0; }).map(function(c){
-    var pays = (c.payments||[]).map(function(x){ return Number(x.at)||0; }).sort(function(x,y){ return y-x; });
-    var due = (pays[0] || c.startAt || now) + 30*JOUR_MS;
+    var due = nextDue(c);
     return {c:c, due:due, n:qkNextPay(c), retard:due < now};
   }).sort(function(x,y){ return x.due-y.due; });
   var reste = S.clients.filter(function(c){ return c.status!=='perdu'; }).reduce(function(t,c){ return t+remainingOf(c); },0);
@@ -2384,7 +2392,7 @@ function paintTracker(a, b){
   if(att.length) hm += '<div class="qk-list det-list" style="margin-top:12px">'+att.slice(0,8).map(function(x){
       return detRow(esc(x.c.name||'Sans nom'), (x.retard?'<span style="color:var(--leak);font-weight:700">En retard</span> · attendu le ':'Attendu le ')+esc(dShort(x.due))+' · reste '+esc(euro(remainingOf(x.c))), '+'+euro(x.n), 'open-client', x.c.id); }).join('')+'</div>';
   else hm += '<p class="note" style="margin-top:10px">Aucune mensualité en attente.</p>';
-  hm += '<p class="note" style="margin:10px 0 0">Les dates attendues sont estimées à 30 jours après le dernier paiement noté. Le copy trading n\'est pas compté dans l\'encaissé tant que ses paiements ne sont pas notés dans les fiches.</p>';
+  hm += '<p class="note" style="margin:10px 0 0">Les dates attendues sont celles notées dans les fiches, sinon 30 jours après le dernier paiement. Le copy trading n\'est pas compté dans l\'encaissé tant que ses paiements ne sont pas notés dans les fiches.</p>';
   $('#tmon').innerHTML = hm;
 
   /* --- 4. Argent qui dort (maintenant, peu importe la période) --- */
@@ -3103,7 +3111,7 @@ function tousCard(x){
   L.push('<div class="t-l"><b>Contact</b><span>'+(x.tel?esc(x.tel):'pas de numéro')+(x.pseudo?' · @'+esc(x.pseudo):'')+' · UID : '+(x.uid?'<b>'+esc(x.uid)+'</b>':'<span style="color:var(--muted)">pas encore</span>')+(x.depuis?' · arrivé le '+new Date(x.depuis).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'}):'')+'</span></div>');
   if(x.src==='plat'){
     var ab = x.abo==='actif' ? '<span style="color:var(--gain)">actif</span>' : x.abo==='echec' ? '<span style="color:var(--leak)">paiement échoué</span>' : x.abo ? esc(x.abo) : (x.kind==='500'||x.kind==='750' ? 'inclus' : '—');
-    L.push('<div class="t-l"><b>Offre</b><span>'+esc(T_LBL[x.kind]||'Sans offre')+(x.packOk===false?' · <span style="color:#E8A33D">offre à vérifier</span>':'')+(x.copy?' · copy : '+ab+(x.aboFin?' · prochain prélèvement le '+new Date(x.aboFin).toLocaleDateString('fr-FR',{day:'numeric',month:'short'}):''):'')+'</span></div>');
+    L.push('<div class="t-l"><b>Offre</b><span>'+esc(T_LBL[x.kind]||'Sans offre')+(x.packOk===false?' · <span style="color:#E8A33D">offre à vérifier</span>':'')+(x.copy?' · copy : '+ab+(x.aboFin?' · prochain prélèvement le '+new Date(x.aboFin).toLocaleDateString('fr-FR',{day:'numeric',month:'short'}):''):'')+(x.fiche&&x.fiche.payMulti&&remainingOf(x.fiche)>0?' · payé en plusieurs fois, reste '+euro(remainingOf(x.fiche))+' · '+dueTxt(x.fiche):'')+'</span></div>');
     var pv = x.acces ? '<span style="color:var(--gain)">dépôt validé · dans les canaux</span>' : x.preuve==='attente' ? '<span style="color:#E8A33D">preuve à valider</span>' : x.preuve==='refuse' ? '<span style="color:var(--leak)">preuve refusée</span>' : x.preuve ? esc(x.preuve) : 'pas de preuve envoyée'+(x.etapes!=null?' · '+x.etapes+'/5 étapes':'');
     L.push('<div class="t-l"><b>Dépôt</b><span>'+(x.copy||x.uid?pv:'—')+(x.total?' · résultats déclarés : '+(Number(x.total)>=0?'+':'')+fmtN(x.total)+' €':'')+'</span></div>');
     L.push('<div class="t-l"><b>Activité</b><span>⚡ '+fmtN(x.xp)+' XP · niveau '+levelOf(x.xp)+' · '+(x.last?'vu '+ago(x.last):'jamais vu sur la plateforme')+(x.actif?'':' · 🚫 accès retiré')+'</span></div>');
@@ -3171,7 +3179,7 @@ function paintClients(){
     else plat = '@'+esc(c.pseudo)+(m && m.actif===false ? ' <span class="badge" style="background:rgba(255,68,102,0.15);color:#c41d43;border-color:rgba(214,40,80,0.5)">🚫 Accès retiré</span>' : '')+(m ? ' · ⚡ '+fmtN(m.xp||0)+' XP · niveau '+levelOf(m.xp) : (PLAT.members.length?' <span class="badge">Compte introuvable</span>':''))+(rec[0] ? ' · actif '+ago(new Date(rec[0].created_at).getTime()) : '')+' <button type="button" class="iconbtn" data-act="relink" data-id="'+esc(c.id)+'">Changer</button>';
     var alert = '', restC = remainingOf(c);
     { var late = active ? lateInfo(c) : ''; if(late) alert = late; }
-    var money = restC>0 ? '<span class="badge" style="background:var(--leak-bg);color:var(--leak)">💶 Doit encore '+euro(restC)+'</span>' : (c.price>0 ? '<span class="badge ok">Payé</span>' : '');
+    var money = restC>0 ? '<span class="badge" style="background:var(--leak-bg);color:var(--leak)">💶 Doit encore '+euro(restC)+'</span>'+(nextDue(c)?'<span class="badge">📅 '+dueTxt(c)+'</span>':'') : (c.price>0 ? '<span class="badge ok">Payé</span>' : '');
     var md = modsDoneCount(c);
     return '<div class="card ccard"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><h3>'+esc(c.name||'Sans nom')+' <span class="sub" style="font-weight:500;font-size:14px">· '+esc(offer)+'</span></h3><span class="badge'+(active?' ok':'')+'" style="margin:0">'+esc(stLabel)+'</span></div>'
       +'<div class="p-when" style="margin:0">'+plat+'</div>'+typesTags(typesFiche(c))
@@ -3502,6 +3510,7 @@ function openClient(c){
     +chk('cdMulti','Paiement en plusieurs fois', c.payMulti)
     +'<div id="cdPay" class="paybox" style="display:none"><div class="two"><div><label for="cdN">Nombre d\'échéances prévues</label><input id="cdN" type="number" min="0" inputmode="numeric" value="'+(Number(c.payN)||'')+'" placeholder="Ex. 3"></div><div><label for="cdPayAmt">Montant du paiement reçu (€)</label><input id="cdPayAmt" type="number" min="0" inputmode="decimal" placeholder="Ex. 300"></div></div>'
     +'<div class="two"><div><label for="cdPayDate">Date du paiement</label><input id="cdPayDate" type="date"></div><div style="align-self:end"><button type="button" class="btn" data-act="add-pay" style="width:100%">Ajouter le paiement</button></div></div>'
+    +'<div><label for="cdNext">Prochaine échéance</label><input id="cdNext" type="date" value="'+(nextDue(c)?ymd(nextDue(c)):'')+'"><p class="note" style="margin-top:6px">Mise toute seule à 30 jours après le dernier paiement. Change-la si vous avez fixé une autre date.</p></div>'
     +'<p class="paysum" id="cdPaySum"></p><div class="tl" id="cdPayList"></div></div>'
     +'<div><label for="cdStart">Date d\'entrée dans la DHA</label><input id="cdStart" type="date" value="'+ymd(c.startAt||Date.now())+'"></div>'
     +chk('cdImp','Membre déjà existant (ne compte pas comme nouveau client signé)', c.importe)
@@ -3562,10 +3571,11 @@ function saveClient(){
   var dup = d.pseudo && S.clients.filter(function(x){ return x.id!==d.id && normPseudo(x.pseudo)===normPseudo(d.pseudo); })[0];
   if(dup){ toast('@'+d.pseudo+' est déjà relié à '+(dup.name||'un autre client')+'.'); return; }
   d.price = Number($('#cdPrice').value)||0; d.startAt = fromYmd($('#cdStart').value); d.importe = !!($('#cdImp')||{}).checked; if($('#cdSrc')) d.source = $('#cdSrc').value || ''; 
-  d.payMulti = $('#cdMulti').checked; d.payN = Number($('#cdN').value)||0;
+  d.payMulti = $('#cdMulti').checked; d.payN = Number($('#cdN').value)||0; var nx = $('#cdNext') && $('#cdNext').value; d.payNext = nx ? fromYmd(nx) : 0;
   d.payments = (draft.payments||[]).slice();
   var pend = Number($('#cdPayAmt').value)||0;
   if(d.payMulti && pend>0) d.payments.unshift({at:fromYmd($('#cdPayDate').value), amount:pend});
+  if(d.payNext){ var lp = d.payments.reduce(function(t,x){ return Math.max(t, Number(x.at)||0); },0); if(ymd((lp||d.startAt||Date.now())+30*86400000)===ymd(d.payNext)) d.payNext = 0; }
   d.payments.sort(function(a,b){ return b.at-a.at; });
   var onb = {}, mil = {};
   ONB.forEach(function(k){ onb[k[0]] = $('#ob_'+k[0]).checked ? ((draft.onb||{})[k[0]] || now) : null; });
@@ -3585,7 +3595,7 @@ function saveClient(){
 }
 function openDebtors(){
   var list = S.clients.filter(function(c){ return c.status!=='perdu' && remainingOf(c)>0; }).sort(function(a,b){ return remainingOf(b)-remainingOf(a); });
-  var rows = list.length ? list.map(function(c){ return '<div class="tl-row"><button type="button" class="btn small" data-act="open-client-from-debt" data-id="'+esc(c.id)+'">'+esc(c.name||'Sans nom')+'</button><span>'+euro(remainingOf(c))+' sur '+euro(c.price)+'</span></div>'; }).join('') : '<p class="note" style="margin:0">Personne ne te doit d\'argent pour l\'instant.</p>';
+  var rows = list.length ? list.map(function(c){ return '<div class="tl-row"><button type="button" class="btn small" data-act="open-client-from-debt" data-id="'+esc(c.id)+'">'+esc(c.name||'Sans nom')+'</button><span>'+euro(remainingOf(c))+' sur '+euro(c.price)+(nextDue(c)?'<br><small>'+dueTxt(c)+'</small>':'')+'</span></div>'; }).join('') : '<p class="note" style="margin:0">Personne ne te doit d\'argent pour l\'instant.</p>';
   openDlg('<div class="dlg-body"><h2 id="dlgTitle">Clients qui te doivent de l\'argent</h2><div class="tl">'+rows+'</div></div><div class="dlg-foot"><span></span><div class="r"><button type="button" class="btn" data-act="close">Fermer</button></div></div>');
 }
 function openTargets(){
@@ -3833,7 +3843,7 @@ document.addEventListener('click', function(ev){
       var amt = Number($('#cdPayAmt').value)||0;
       if(amt<=0){ $('#cdPayAmt').focus(); break; }
       draft.payments = (draft.payments||[]).concat([{at:fromYmd($('#cdPayDate').value), amount:amt}]).sort(function(a,b){ return b.at-a.at; });
-      $('#cdPayAmt').value = ''; paintPay(); break;
+      $('#cdPayAmt').value = ''; if($('#cdNext')) $('#cdNext').value = ymd(draft.payments[0].at + 30*86400000); paintPay(); break;
     case 'del-pay': (draft.payments||[]).splice(Number(el.getAttribute('data-i')),1); paintPay(); break;
     case 'save-c': saveClient(); break;
     case 'auto-link': autoLinkClients(); break;
@@ -4244,7 +4254,7 @@ function paintQuick(){
     var deb = qkDebtors();
     h = back+'<h2 id="dlgTitle">💶 Paiement reçu</h2><div class="qk-list">'+(deb.length ? deb.map(function(c){
       var n = qkNextPay(c);
-      return '<div class="qk-item"><div><b>'+esc(c.name||'Sans nom')+'</b><small>Reste '+euro(remainingOf(c))+' sur '+euro(c.price)+'</small></div><span class="qk-acts"><button type="button" class="btn primary small" data-act="q-pay" data-id="'+esc(c.id)+'" data-n="'+n+'">+'+euro(n)+' reçu</button><button type="button" class="iconbtn" data-act="open-client" data-id="'+esc(c.id)+'">Autre</button></span></div>';
+      return '<div class="qk-item"><div><b>'+esc(c.name||'Sans nom')+'</b><small>Reste '+euro(remainingOf(c))+' sur '+euro(c.price)+(nextDue(c)?' · '+dueTxt(c):'')+'</small></div><span class="qk-acts"><button type="button" class="btn primary small" data-act="q-pay" data-id="'+esc(c.id)+'" data-n="'+n+'">+'+euro(n)+' reçu</button><button type="button" class="iconbtn" data-act="open-client" data-id="'+esc(c.id)+'">Autre</button></span></div>';
     }).join('') : '<p class="note" style="margin:0">Personne ne te doit d\'argent pour l\'instant.</p>')+'</div>';
   }
   openDlg('<div class="dlg-body qk">'+h+'</div>');
@@ -4292,8 +4302,8 @@ function quickContent(){
 function quickPay(id, n){
   var c = S.clients.filter(function(x){ return x.id===id; })[0]; n = Number(n)||0; if(!c || n<=0) return;
   var pays = [{at:Date.now(), amount:n}].concat(c.payments||[]);
-  safe(put('clients', Object.assign({}, c, {payMulti:true, payments:pays}))).then(function(){
-    toast('+'+euro(n)+' de '+(c.name||'ce membre')); c.payments = pays; paintQuick();
+  safe(put('clients', Object.assign({}, c, {payMulti:true, payments:pays, payNext:0}))).then(function(){
+    toast('+'+euro(n)+' de '+(c.name||'ce membre')); c.payments = pays; c.payNext = 0; paintQuick();
   }).catch(function(){});
 }
 function openMore(){
