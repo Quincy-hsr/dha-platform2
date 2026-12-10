@@ -84,7 +84,7 @@
         apres: 'Clique sur « Voir tous les rangs » pour voir le détail.' },
       { cible: null, titre: '⚡ COMMENT GAGNER DE L\'XP',
         texte: 'Plus tu bosses, plus tu montes. Voici ce qui rapporte le plus :',
-        liste: [['🎤', 'Venir à un séminaire', '+500'], ['🎉', 'Sortie ou événement en équipe', '+400'], ['🎯', 'Preuve d\'exercice', '+200'], ['🤝', 'Parrainer un ami', '+150'], ['📈', 'Envoyer une analyse trading', '+100'], ['👥', 'Appel de groupe (mardi & jeudi)', '+75'], ['📚', 'Finir un module (+ quiz et exercice)', '+40'], ['🔌', 'Te connecter chaque jour', '+10']],
+        liste: [['🎤', 'Venir à un séminaire', '+500'], ['🎉', 'Sortie ou événement en équipe', '+400'], ['🎯', 'Preuve d\'exercice', '+200'], ['🤝', 'Parrainer un ami', '+150'], ['📈', 'Envoyer une analyse trading', '+100'], ['👥', 'Appel de groupe (ven. 21h & dim. 21h30)', '+75'], ['📚', 'Finir un module (+ quiz et exercice)', '+40'], ['🔌', 'Te connecter chaque jour', '+10']],
         apres: 'Tout est détaillé dans le <b>Guide XP</b>, à côté des quêtes.' },
       { cible: function () { var l = document.getElementById('dq-list'); return l && l.closest('.card'); }, titre: '🎯 LES QUÊTES DU JOUR',
         texte: 'Chaque jour, <b>4 quêtes</b> tombent au hasard. Chaque quête réussie = <b>+25 XP</b> en plus de l\'XP de l\'action. Les 4 terminées = <b>+100 XP bonus</b>.<br><br>⏱️ Le compteur te montre quand les nouvelles quêtes arrivent (à minuit). Ne les laisse pas filer !' },
