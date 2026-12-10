@@ -3087,6 +3087,25 @@ function openForfait(id){
     +'<div class="stack" role="radiogroup" aria-label="Forfait">'+Object.keys(AV_PACK).map(function(k){ return '<label class="ccheck" style="padding:12px;border:1px solid var(--line);border-radius:12px"><input type="radio" name="tfp" value="'+k+'"'+(k===cur?' checked':'')+'> '+esc(AV_PACK[k])+'</label>'; }).join('')+'</div></div>'
     +'<div class="dlg-foot"><span></span><div class="r"><button type="button" class="btn" data-act="close">Annuler</button><button type="button" class="btn primary" data-act="forfait-save" data-id="'+esc(m.id)+'">Enregistrer</button></div></div>');
 }
+function openUid(src, id){
+  var x = tousList().filter(function(y){ return y.src===src && y.id===id; })[0]; if(!x) return;
+  openDlg('<div class="dlg-body"><h2 id="dlgTitle">UID de '+esc([x.prenom,x.nom].filter(Boolean).join(' ')||'@'+x.pseudo)+'</h2>'
+    +'<p class="sub" style="margin:0 0 12px">Le numéro de compte Vantage (UID). Laisse vide pour l\'effacer.</p>'
+    +'<label for="tuid">UID Vantage</label><input id="tuid" inputmode="numeric" autocomplete="off" maxlength="30" value="'+esc(x.uid||'')+'" placeholder="Ex. 12345678"></div>'
+    +'<div class="dlg-foot"><span></span><div class="r"><button type="button" class="btn" data-act="close">Annuler</button><button type="button" class="btn primary" data-act="uid-save" data-src="'+esc(src)+'" data-id="'+esc(id)+'">Enregistrer</button></div></div>');
+  setTimeout(function(){ var i = $('#tuid'); if(i) i.focus(); }, 50);
+}
+function saveUid(src, id){
+  var u = String(($('#tuid')||{}).value||'').replace(/[^A-Za-z0-9]/g,'');
+  if(u && u.length<4){ toast('UID trop court'); return; }
+  var done = function(){ dlg.close(); toast(u ? '✅ UID enregistré' : 'UID effacé'); paintTous(); };
+  var fail = function(){ toast('Échec de l\'enregistrement'); };
+  if(src==='broker'){
+    DHA.admin('dha_admin_vsl_lead_uid',{p_id:id, p_uid:u}).then(function(r){ if(r && r.ok){ LEADS.list.forEach(function(l){ if(l.id===id){ l.uid = u||null; if(u && !l.uid_at) l.uid_at = new Date().toISOString(); } }); done(); } else fail(); }).catch(fail);
+  } else {
+    DHA.admin('dha_admin_update_membre',{p_id:id, p:{copy_uid:u||null}}).then(function(r){ if(r){ PLAT.members.forEach(function(m){ if(m.id===id) m.copy_uid = u; }); CPL.list.forEach(function(c){ if(c.id===id) c.uid = u; }); done(); } else fail(); }).catch(fail);
+  }
+}
 function saveForfait(id){
   var m = PLAT.members.filter(function(x){ return x.id===id; })[0], sel = document.querySelector('input[name="tfp"]:checked');
   if(!m || !sel){ toast('Choisis un forfait'); return; }
@@ -3139,6 +3158,7 @@ function tousCard(x){
   var msg = x.src==='broker' ? (x.uid ? 'Salut '+(x.prenom||'')+' 👋 C\'est Quincy. J\'ai bien reçu ton UID, ton compte Vantage est relié. Tu as pu faire ton premier dépôt ?' : 'Salut '+(x.prenom||'')+' 👋 C\'est Quincy. Tu as pu créer ton compte Vantage ? Si tu bloques à une étape, dis-moi.')
     : inactif ? 'Salut '+(x.prenom||'')+' 👋 C\'est Quincy. Ça fait quelques jours que je ne te vois plus sur la plateforme, tout va bien ? Tu en es où ?' : 'Salut '+(x.prenom||'')+' 👋 C\'est Quincy. Comment ça avance de ton côté ?';
   var acts = (wa?'<a class="btn small'+(inactif||x.src==='broker'?' primary':'')+'" href="https://wa.me/'+wa+'?text='+encodeURIComponent(msg)+'" target="_blank" rel="noopener">💬 '+(inactif?'Relancer':'Écrire')+'</a>':'')
+    +'<button type="button" class="btn small" data-act="uid-open" data-src="'+esc(x.src)+'" data-id="'+esc(x.id)+'">🔢 '+(x.uid?'Modifier l\'UID':'Ajouter l\'UID')+'</button>'
     +(x.src==='plat'?'<button type="button" class="btn small'+(tKindOk(x,'fix')?' primary':'')+'" data-act="forfait-open" data-id="'+esc(x.id)+'">✏️ Forfait</button>':'')
     +(x.fiche?'<button type="button" class="btn small" data-act="open-client" data-id="'+esc(x.fiche.id)+'">📋 Fiche</button>':'')
     +(x.src==='broker'?'<label class="ccheck"><input type="checkbox" data-act="lead-contacte" data-id="'+esc(x.id)+'"'+(x.contacte?' checked':'')+'> Contacté</label>':'');
@@ -3854,6 +3874,8 @@ document.addEventListener('click', function(ev){
     case 'new-client': openClient({id:uid(), name:'', status:'actif', price:0, goal:'', offer:'', startAt:Date.now(), checkins:[], onb:{}, mil:{}, demoGoal:'', rdv:false, prospectId:null}); break;
     case 'tous-f': TOUS.f = el.getAttribute('data-v'); paintTous(); break;
     case 'forfait-open': openForfait(el.getAttribute('data-id')); break;
+    case 'uid-open': openUid(el.getAttribute('data-src'), el.getAttribute('data-id')); break;
+    case 'uid-save': saveUid(el.getAttribute('data-src'), el.getAttribute('data-id')); break;
     case 'forfait-save': saveForfait(el.getAttribute('data-id')); break;
     case 'open-client': var c = byId(S.clients); if(c) openClient(c); break;
     case 'add-checkin':
