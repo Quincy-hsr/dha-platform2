@@ -3077,7 +3077,25 @@ function paintContent(){
 
 /* ─── Vue d'ensemble : tous les membres, quel que soit le modèle ─── */
 var TOUS = {f:'all', q:''};
-var T_KIND = [['all','Tous'],['broker','🏦 Broker'],['copy','📈 Copy trading'],['180','🎓 Essentiel'],['500','👥 Groupe'],['750','⭐ 1:1']];
+var T_KIND = [['all','Tous'],['broker','🏦 Broker'],['copy','📈 Copy trading'],['180','🎓 Essentiel'],['500','👥 Groupe'],['750','⭐ 1:1'],['fix','⚠️ Forfait à corriger']];
+function tKindOk(x, f){ return f==='all' || x.kind===f || (f==='fix' && x.src==='plat' && ['copy','180','500','750'].indexOf(x.kind)<0); }
+function openForfait(id){
+  var m = PLAT.members.filter(function(x){ return x.id===id; })[0]; if(!m) return;
+  var cur = String(m.pack||'');
+  openDlg('<div class="dlg-body"><h2 id="dlgTitle">Forfait de '+esc([m.prenom,m.nom].filter(Boolean).join(' ')||'@'+m.pseudo)+'</h2>'
+    +'<p class="sub" style="margin:0 0 12px">Actuellement : <b>'+esc(T_LBL[cur]||'aucun forfait')+'</b>. Le changement s\'applique tout de suite sur la plateforme (accès aux pages de son offre).</p>'
+    +'<div class="stack" role="radiogroup" aria-label="Forfait">'+Object.keys(AV_PACK).map(function(k){ return '<label class="ccheck" style="padding:12px;border:1px solid var(--line);border-radius:12px"><input type="radio" name="tfp" value="'+k+'"'+(k===cur?' checked':'')+'> '+esc(AV_PACK[k])+'</label>'; }).join('')+'</div></div>'
+    +'<div class="dlg-foot"><span></span><div class="r"><button type="button" class="btn" data-act="close">Annuler</button><button type="button" class="btn primary" data-act="forfait-save" data-id="'+esc(m.id)+'">Enregistrer</button></div></div>');
+}
+function saveForfait(id){
+  var m = PLAT.members.filter(function(x){ return x.id===id; })[0], sel = document.querySelector('input[name="tfp"]:checked');
+  if(!m || !sel){ toast('Choisis un forfait'); return; }
+  var p = sel.value;
+  DHA.admin('dha_admin_valider_pack',{p_id:m.id, p_pack:p}).then(function(r){
+    if(r && r.ok){ m.pack = p; m.pack_valide = true; dlg.close(); toast('✅ '+(m.prenom||'@'+m.pseudo)+' : '+AV_PACK[p]); paintTous(); loadCopyListe(); }
+    else toast('Échec de l\'enregistrement');
+  }).catch(function(){ toast('Échec de l\'enregistrement'); });
+}
 var T_LBL = {broker:'Broker seul', copy:'Copy trading seul', '180':'Essentiel · 180 €', '500':'Groupe · 500 €', '750':'1:1 · 750 €', medium:'Ancien forfait'};
 function waNum(t){ var d = String(t||'').replace(/\D/g,''); if(/^0\d{9}$/.test(d)) d = '33'+d.slice(1); return d.length>=8 ? d : ''; }
 function tousList(){
@@ -3121,6 +3139,7 @@ function tousCard(x){
   var msg = x.src==='broker' ? (x.uid ? 'Salut '+(x.prenom||'')+' 👋 C\'est Quincy. J\'ai bien reçu ton UID, ton compte Vantage est relié. Tu as pu faire ton premier dépôt ?' : 'Salut '+(x.prenom||'')+' 👋 C\'est Quincy. Tu as pu créer ton compte Vantage ? Si tu bloques à une étape, dis-moi.')
     : inactif ? 'Salut '+(x.prenom||'')+' 👋 C\'est Quincy. Ça fait quelques jours que je ne te vois plus sur la plateforme, tout va bien ? Tu en es où ?' : 'Salut '+(x.prenom||'')+' 👋 C\'est Quincy. Comment ça avance de ton côté ?';
   var acts = (wa?'<a class="btn small'+(inactif||x.src==='broker'?' primary':'')+'" href="https://wa.me/'+wa+'?text='+encodeURIComponent(msg)+'" target="_blank" rel="noopener">💬 '+(inactif?'Relancer':'Écrire')+'</a>':'')
+    +(x.src==='plat'?'<button type="button" class="btn small'+(tKindOk(x,'fix')?' primary':'')+'" data-act="forfait-open" data-id="'+esc(x.id)+'">✏️ Forfait</button>':'')
     +(x.fiche?'<button type="button" class="btn small" data-act="open-client" data-id="'+esc(x.fiche.id)+'">📋 Fiche</button>':'')
     +(x.src==='broker'?'<label class="ccheck"><input type="checkbox" data-act="lead-contacte" data-id="'+esc(x.id)+'"'+(x.contacte?' checked':'')+'> Contacté</label>':'');
   return '<article class="card tcard"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap"><h3 style="margin:0">'+esc(nom)+(x.pseudo&&x.prenom?' <span class="sub" style="font-size:13px;font-weight:500">@'+esc(x.pseudo)+'</span>':'')+'</h3><span class="tk tk-'+esc(x.kind)+'">'+esc(T_LBL[x.kind]||'Compte sans offre')+'</span></div>'
@@ -3131,9 +3150,9 @@ function paintTous(){
   if(!$('#tlist')) return;
   if(!LEADS.ok) loadLeads(); if(!CPL.ok) loadCopyListe();
   var all = tousList(), q = TOUS.q.trim().toLowerCase();
-  var cnt = {all:all.length}; all.forEach(function(x){ cnt[x.kind] = (cnt[x.kind]||0)+1; });
+  var cnt = {all:all.length}; all.forEach(function(x){ cnt[x.kind] = (cnt[x.kind]||0)+1; if(tKindOk(x,'fix')) cnt.fix = (cnt.fix||0)+1; });
   $('#tchips').innerHTML = T_KIND.map(function(k){ return '<button type="button" data-act="tous-f" data-v="'+k[0]+'" aria-pressed="'+(TOUS.f===k[0])+'">'+k[1]+' <b>'+(cnt[k[0]]||0)+'</b></button>'; }).join('');
-  var L = all.filter(function(x){ return (TOUS.f==='all' || x.kind===TOUS.f) && (!q || [x.prenom,x.nom,x.pseudo,x.tel,x.uid].join(' ').toLowerCase().indexOf(q)>=0); })
+  var L = all.filter(function(x){ return tKindOk(x, TOUS.f) && (!q || [x.prenom,x.nom,x.pseudo,x.tel,x.uid].join(' ').toLowerCase().indexOf(q)>=0); })
     .sort(function(a,b){ return (b.last||0)-(a.last||0); });
   $('#tlist').innerHTML = L.length ? L.map(tousCard).join('') : '<div class="empty">'+(PLAT.members.length||LEADS.ok?'Personne dans cette catégorie.':'Chargement…')+'</div>';
 }
@@ -3834,6 +3853,8 @@ document.addEventListener('click', function(ev){
     case 'close': closeDlg(); break;
     case 'new-client': openClient({id:uid(), name:'', status:'actif', price:0, goal:'', offer:'', startAt:Date.now(), checkins:[], onb:{}, mil:{}, demoGoal:'', rdv:false, prospectId:null}); break;
     case 'tous-f': TOUS.f = el.getAttribute('data-v'); paintTous(); break;
+    case 'forfait-open': openForfait(el.getAttribute('data-id')); break;
+    case 'forfait-save': saveForfait(el.getAttribute('data-id')); break;
     case 'open-client': var c = byId(S.clients); if(c) openClient(c); break;
     case 'add-checkin':
       var note = $('#cdNote').value.trim();
