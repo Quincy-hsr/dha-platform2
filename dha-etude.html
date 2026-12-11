@@ -37,7 +37,7 @@
   .autre.on{display:block}
   .dlab{font-size:15px;font-weight:700;color:var(--ice);margin:18px 0 8px;line-height:1.4}
   textarea,input{width:100%;background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:14px;padding:14px 16px;font:500 16px Inter,sans-serif;outline:none;transition:border .2s,box-shadow .2s}
-  textarea{min-height:110px;resize:vertical;line-height:1.5}
+  textarea{min-height:64px;resize:vertical;line-height:1.5}
   textarea:focus,input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(47,149,255,.18)}
   label{display:block;font-size:13px;color:var(--mut);margin:14px 0 6px}
   .nav{display:flex;gap:10px;margin-top:18px}
@@ -63,7 +63,7 @@ const SB_URL = "https://kdetwppxsfoagyndrlzr.supabase.co";
 const SB_KEY = "sb_publishable_bxPcN8yNatCIJfEGmnFNrg_AE3g94P3";
 const TYPE = (new URLSearchParams(location.search).get("t") || "prospect").toLowerCase() === "membre" ? "membre" : "prospect";
 const M = TYPE === "membre";
-const MIN = 15; // caractères minimum pour "développe"
+const MIN = 4; // caractères minimum pour "développe"
 
 // k = clé, col = colonne Supabase, multi = plusieurs choix possibles
 // q(a) = question (a = réponses déjà données), d = consigne pour développer
@@ -71,57 +71,57 @@ const QUESTIONS = [
   { k:"situation", col:"situation", tag:"Ta situation", multi:false,
     q:()=> M ? "Avant de rejoindre la DHA, tu faisais quoi ?" : "Aujourd'hui, tu fais quoi dans la vie ?",
     opts:["Salarié(e) (CDI / CDD)","Intérim","Étudiant(e)","Alternance","En recherche d'emploi","Entrepreneur / indépendant"],
-    d:()=> "Développe : ton quotidien, tes horaires, ce que t'aimes et ce que t'aimes pas." },
+    d:()=> "Ton quotidien en 1 phrase." },
 
   { k:"probleme", col:"probleme", tag:"Ton problème", multi:true,
     q:()=> M ? "C'était quoi ton plus gros problème avant la DHA ?" : "C'est quoi ton plus gros problème aujourd'hui ?",
     opts:["Pas assez d'argent à la fin du mois","Dépendre d'un patron et de ses horaires","Pas assez de temps pour mes proches","Je sais pas par où commencer pour gagner plus","Je trade déjà mais je suis pas régulier / rentable"],
-    d:()=> "Ok… mais POURQUOI c'est un problème pour toi ? Développe." },
+    d:()=> "Ok… mais pourquoi ?" },
 
   { k:"consequence", col:"consequence", tag:"Les conséquences", multi:true,
-    q:()=> M ? "Si t'avais rien changé, dans 2-3 ans t'en serais où ?" : "Si dans 2-3 ans t'es exactement dans la même situation, ça donne quoi ?",
-    opts:["Toujours un taff que je supporte pas","Toujours juste niveau argent","Pas pouvoir aider ma famille","Pas de temps pour ma vie perso / mes proches","Des regrets, l'impression d'avoir perdu mon temps"],
-    d:()=> "Décris concrètement ce que ça changerait dans ta vie." },
+    q:()=> M ? "Qu'est-ce que ça t'aurait fait d'être encore au même stade dans 2-3 ans ?" : "Qu'est-ce que ça te ferait d'être encore au même stade dans 2-3 ans ?",
+    opts:["Je serais dégoûté(e)","J'aurais des regrets","Je me sentirais bloqué(e)","Je m'en voudrais vis-à-vis de ma famille","Ça me ferait peur pour mon avenir"],
+    d:()=> "Pourquoi ?" },
 
   { k:"frustration", col:"frustration", tag:"Ce que tu veux plus vivre", multi:true,
     q:()=> M ? "Qu'est-ce que tu voulais plus vivre ?" : "Qu'est-ce que tu veux plus vivre, ou éviter à tout prix ?",
     opts:["Le métro-boulot-dodo / le salariat","Demander la permission pour poser un jour","Compter chaque euro","Voir les autres avancer et pas moi","La vie chère","Me sentir bloqué(e)"],
-    d:()=> "Raconte une situation récente qui t'a vraiment saoulé(e)." },
+    d:()=> "Un exemple ?" },
 
   { k:"solutions", col:"solutions", tag:"Ce que t'as déjà essayé", multi:true,
     q:()=> M ? "Avant la DHA, t'avais déjà essayé quoi ?" : "Pour t'en sortir, t'as déjà essayé quoi ?",
     opts:["Rien encore","Vidéos YouTube / TikTok","Copy trading","Une formation payante","Trader seul(e)","Un autre business (dropshipping, revente…)"],
-    d:()=> "Pourquoi ça a pas marché ? (ou pourquoi t'as encore rien essayé)" },
+    d:()=> "Pourquoi ça a pas marché ?" },
 
   { k:"croyance_soi", col:null, tag:"Ce que tu penses de toi", multi:true,
     q:()=> M ? "Avant de commencer, tu pensais quoi de toi par rapport au trading ?" : "Honnêtement, tu penses quoi de toi par rapport au trading ?",
     opts:["Je suis capable si on me guide","J'ai peur de pas comprendre","J'ai peur de pas être constant(e)","J'ai pas assez de temps","Je suis pas sûr(e) d'être fait(e) pour ça"],
-    d:()=> "Pourquoi tu penses ça de toi ?" },
+    d:()=> "Pourquoi ?" },
 
   { k:"croyance_probleme", col:null, tag:"Ce que tu penses du problème", multi:true,
     q:(a)=> `Tu as dit que ton problème c'était : <em>« ${esc(short(a.probleme))} »</em>. D'après toi, pourquoi ${M?"t'en étais":"t'en es"} encore là ?`,
     opts:["J'ai pas les bonnes infos","J'ai pas de mentor / de cadre","J'ai pas d'argent à investir","C'est le système qui est fait comme ça","Je me suis pas encore donné(e) à fond"],
-    d:()=> "Développe : c'est quoi la vraie raison selon toi ?" },
+    d:()=> "Pourquoi ?" },
 
   { k:"croyance_solution", col:null, tag:"Ce que tu penses de la solution", multi:true,
     q:(a)=> `Tu as essayé : <em>« ${esc(short(a.solutions))} »</em>. Et le trading comme solution, ${M?"t'en pensais":"t'en penses"} quoi ?`,
     opts:["C'est la meilleure solution pour moi","Ça peut marcher mais c'est risqué","Y'a beaucoup d'arnaques dans le milieu","Faut un gros capital","Faut être accompagné(e) pour réussir"],
-    d:()=> "Développe ton avis." },
+    d:()=> "Pourquoi ?" },
 
   { k:"desirs", col:"desirs", tag:"Ce que tu veux", multi:true,
     q:()=> M ? "Tu veux obtenir quoi grâce à la DHA ?" : "Tu veux obtenir quoi ?",
     opts:["Un revenu en plus chaque mois","Quitter mon taff / le salariat","Plus de temps pour mes proches","Aider ma famille","Travailler d'où je veux","Maîtriser la finance et l'économie"],
-    d:()=> "Combien ou quoi exactement, et surtout POURQUOI c'est important pour toi ?" },
+    d:()=> "Pourquoi c'est important pour toi ?" },
 
   { k:"objections", col:"objections", tag:"Ce qui te retient", multi:true,
     q:()=> M ? "Qu'est-ce qui a failli t'empêcher de rejoindre la DHA ?" : "Qu'est-ce qui t'empêche d'agir ou de te lancer maintenant ?",
     opts:["Pas assez d'argent pour payer","Pas d'ordinateur","Pas de capital pour trader","J'y connais rien","Pas le temps","Peur de l'arnaque","Rien, je suis prêt(e)"],
-    d:()=> "Qu'est-ce qui te bloque le plus, et pourquoi ?" },
+    d:()=> "Pourquoi ?" },
 
   { k:"declencheurs", col:"declencheurs", tag:"Le déclic", multi:true,
     q:()=> M ? "Qu'est-ce qui t'a fait dire oui ?" : "Qu'est-ce qui te ferait dire « ok, je me lance » ?",
     opts:["Voir les résultats des membres","Être accompagné(e) par un mentor","Satisfait ou remboursé","Payer en plusieurs fois","Une communauté qui avance ensemble","Voir les résultats de Quincy"],
-    d:()=> M ? "Pourquoi à CE moment-là et pas avant ?" : "Pourquoi c'est ça qui te ferait passer à l'action maintenant ?" }
+    d:()=> M ? "Pourquoi à ce moment-là ?" : "Pourquoi ?" }
 ];
 
 const ans = {};        // k -> {choix:[], autre:"", detail:""}
@@ -139,8 +139,8 @@ let html = `<section class="step on" data-i="0">
   <div class="tag">${M?"Membres DHA":"3 minutes chrono"}</div>
   <h1>${M?"Aide-moi à faire grandir la DHA":"Dis-moi où t'en es"}</h1>
   <p class="lead">${M
-    ? "11 questions sur ton parcours avant et depuis la DHA. Coche ce qui te correspond, puis développe avec tes mots."
-    : "11 questions rapides. Coche ce qui te correspond, puis développe avec tes mots. Y'a pas de bonne ou mauvaise réponse."}</p>
+    ? "11 questions sur ton parcours avant et depuis la DHA. Coche ce qui te correspond, puis dis pourquoi en quelques mots."
+    : "11 questions rapides. Coche ce qui te correspond, puis dis pourquoi en quelques mots. Y'a pas de bonne ou mauvaise réponse."}</p>
   <label for="prenom">Ton prénom</label>
   <input id="prenom" autocomplete="given-name" placeholder="Prénom">
   <label for="pseudo">Ton pseudo Insta / TikTok (facultatif)</label>
@@ -159,7 +159,7 @@ QUESTIONS.forEach((Q,i)=>{
     <div class="opts">${opts}</div>
     <input class="autre" id="a${n}" placeholder="Précise…">
     <div class="dlab" id="dl${n}"></div>
-    <textarea id="d${n}" placeholder="Développe ici, avec tes mots…"></textarea>
+    <textarea id="d${n}" placeholder="Quelques mots suffisent…"></textarea>
     <div class="err" id="e${n}"></div>
     <div class="nav"><button class="back" onclick="prev()">←</button>
     <button class="go" onclick="next()">${n===N?"Envoyer":"Suivant"}</button></div>
@@ -210,7 +210,7 @@ async function next(){
   const autreTxt=document.getElementById("a"+cur).value.trim();
   if(sel.includes("Autre") && autreTxt.length<2){ err.textContent="Précise ce que tu veux dire par « Autre »."; return; }
   const detail=document.getElementById("d"+cur).value.trim();
-  if(detail.length<MIN){ err.textContent="Développe un peu plus, c'est la partie la plus importante 🙏"; return; }
+  if(detail.length<MIN){ err.textContent="Écris au moins quelques mots 🙏"; return; }
   ans[Q.k]={choix:sel.filter(v=>v!=="Autre"), autre:sel.includes("Autre")?autreTxt:"", detail};
   err.textContent="";
   if(cur<N) return show(cur+1);
