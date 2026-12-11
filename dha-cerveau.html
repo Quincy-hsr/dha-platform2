@@ -1937,7 +1937,7 @@ function openLanding(){
 /* ─── Lien en bio (liens/index.html) : visites, clics par bouton, inscriptions ─── */
 var BIO = {per:'7', d:null};
 var BIO_BTN = [['video','🎬 Présentation (vidéo)','video'],['ebook','📘 Ebook gratuit','ebook'],['broker','📈 Broker','broker'],['youtube','▶️ YouTube',null],['candidature','🚀 Candidature','candidature']];
-var BIO_SRC = {ig:'📸 Instagram', tt:'🎵 TikTok', yt:'▶️ YouTube', snap:'👻 Snapchat', direct:'🔗 Direct'};
+var BIO_SRC = {ig:'📸 Instagram', story:'📲 Story Instagram', tt:'🎵 TikTok', yt:'▶️ YouTube', snap:'👻 Snapchat', direct:'🔗 Direct'};
 function loadBio(){
   if(!DHA.adminKey()) return Promise.resolve();
   var depuis = BIO.per==='all' ? null : new Date(Date.now() - Number(BIO.per)*86400000).toISOString();
