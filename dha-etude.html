@@ -16,20 +16,31 @@
   .brand{font-weight:900;letter-spacing:.18em;font-size:13px;color:var(--ice);text-align:center;text-shadow:0 0 18px rgba(47,149,255,.6)}
   .bar{height:4px;background:var(--line);border-radius:4px;margin:22px 0 8px;overflow:hidden}
   .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ice),var(--blue));box-shadow:0 0 12px var(--blue);transition:width .35s}
-  .count{font-size:12px;color:var(--mut);text-align:right}
-  .step{display:none;flex:1;flex-direction:column;justify-content:center;padding:24px 0;animation:in .35s ease}
+  .count{font-size:12px;color:var(--mut);text-align:right;min-height:15px}
+  .step{display:none;flex:1;flex-direction:column;justify-content:center;padding:20px 0;animation:in .35s ease}
   .step.on{display:flex}
   @keyframes in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
   h1{font-size:30px;font-weight:900;line-height:1.1;background:linear-gradient(#fff 0%,#eaf5ff 48%,#bfe2ff 64%,#6fbcff 82%,#2f95ff 100%);-webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:14px}
   .tag{font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--blue);margin-bottom:10px}
-  .q{font-size:21px;font-weight:800;line-height:1.3;margin-bottom:8px}
-  .hint{font-size:14px;color:var(--mut);margin-bottom:18px;line-height:1.5}
+  .q{font-size:20px;font-weight:800;line-height:1.3;margin-bottom:6px}
+  .q em{font-style:normal;color:var(--ice)}
+  .sub{font-size:13px;color:var(--mut);margin-bottom:14px}
   p.lead{color:var(--mut);line-height:1.6;font-size:15px;margin-bottom:10px}
+  .opts{display:flex;flex-direction:column;gap:8px}
+  .opt{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 14px;font-size:15px;font-weight:500;cursor:pointer;user-select:none;transition:border .15s,background .15s}
+  .opt .box{flex:0 0 20px;height:20px;border:2px solid var(--mut);border-radius:6px;display:grid;place-items:center;font-size:13px;font-weight:900;color:var(--bg)}
+  .opt.radio .box{border-radius:50%}
+  .opt.sel{border-color:var(--blue);background:rgba(47,149,255,.12)}
+  .opt.sel .box{background:var(--blue);border-color:var(--blue)}
+  .opt.sel .box::after{content:"✓"}
+  .autre{display:none;margin-top:8px}
+  .autre.on{display:block}
+  .dlab{font-size:15px;font-weight:700;color:var(--ice);margin:18px 0 8px;line-height:1.4}
   textarea,input{width:100%;background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:14px;padding:14px 16px;font:500 16px Inter,sans-serif;outline:none;transition:border .2s,box-shadow .2s}
-  textarea{min-height:150px;resize:vertical;line-height:1.5}
+  textarea{min-height:110px;resize:vertical;line-height:1.5}
   textarea:focus,input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(47,149,255,.18)}
   label{display:block;font-size:13px;color:var(--mut);margin:14px 0 6px}
-  .nav{display:flex;gap:10px;margin-top:20px}
+  .nav{display:flex;gap:10px;margin-top:18px}
   button{flex:1;border:0;border-radius:14px;padding:16px;font:800 16px Inter,sans-serif;cursor:pointer}
   .go{background:linear-gradient(180deg,#6fbcff,#2f95ff);color:#04070e;box-shadow:0 6px 24px rgba(47,149,255,.35)}
   .go:disabled{opacity:.4;box-shadow:none;cursor:not-allowed}
@@ -50,50 +61,86 @@
 <script>
 const SB_URL = "https://kdetwppxsfoagyndrlzr.supabase.co";
 const SB_KEY = "sb_publishable_bxPcN8yNatCIJfEGmnFNrg_AE3g94P3";
-
 const TYPE = (new URLSearchParams(location.search).get("t") || "prospect").toLowerCase() === "membre" ? "membre" : "prospect";
+const M = TYPE === "membre";
+const MIN = 15; // caractères minimum pour "développe"
 
-const Q = {
-  prospect: [
-    ["situation","Ta situation","Aujourd'hui, tu fais quoi dans la vie (taff, intérim, études…) et combien de temps ça te prend ?","Ex : « Je bosse en intérim 35 h/semaine, je rentre crevé… »"],
-    ["probleme","Ton blocage","C'est quoi qui t'empêche aujourd'hui d'avoir la vie que tu veux ?","Sois honnête, personne ne te juge."],
-    ["consequence","Ce que ça te coûte","Concrètement, qu'est-ce que ça te coûte au quotidien ?","Temps, argent, famille, moral… donne un exemple réel."],
-    ["frustration","Ce que tu veux plus vivre","Qu'est-ce que tu ne veux plus vivre dans 1 an ?",""],
-    ["solutions","Ce que t'as déjà essayé","T'as déjà essayé quoi pour t'en sortir, et pourquoi ça n'a pas marché ?","Copy trade, vidéos YouTube, une formation, un autre business…"],
-    ["croyances","Tes doutes","Honnêtement, qu'est-ce qui te fait douter que tu peux réussir en trading ?",""],
-    ["desirs","Ton objectif","Si tout se passe bien, tu veux avoir quoi dans 6 mois ? Et pourquoi c'est important pour toi ?","Le « pourquoi » c'est le plus important."],
-    ["objections","Ce qui te retient","Qu'est-ce qui pourrait t'empêcher de te lancer maintenant ?","Argent, matériel, temps, confiance…"],
-    ["declencheurs","Le déclic","Qu'est-ce qui te ferait dire « ok, je me lance » ?",""],
-    ["langage","Avec tes mots","Tu dirais quoi à un pote pour expliquer pourquoi le trading t'intéresse ?","Écris comme tu parles."]
-  ],
-  membre: [
-    ["situation","Avant la DHA","Avant de rejoindre la DHA, c'était quoi ta situation (taff, études, revenus, temps libre) ?",""],
-    ["probleme","Ton blocage","C'était quoi ton plus gros blocage à ce moment-là ?",""],
-    ["consequence","Ce que ça te coûtait","Ce blocage te coûtait quoi concrètement ?","Temps, argent, famille, moral… donne un exemple réel."],
-    ["frustration","Ce que tu voulais plus vivre","T'en avais marre de quoi ?",""],
-    ["solutions","Ce que t'avais essayé","Avant la DHA, t'avais essayé quoi ? Pourquoi ça n'avait pas marché ?","Copy trade, vidéos YouTube, une formation, un autre business…"],
-    ["croyances","Ton doute","Juste avant de payer, c'était quoi ton plus gros doute ?",""],
-    ["desirs","Ton objectif","Tu veux obtenir quoi grâce à la DHA ? Et pourquoi ?","Le « pourquoi » c'est le plus important."],
-    ["objections","Ce qui t'a retenu","Qu'est-ce qui a failli te faire dire non ?",""],
-    ["declencheurs","Le déclic","Qu'est-ce qui t'a fait dire oui, et pourquoi à ce moment-là ?",""],
-    ["langage","Avec tes mots","Comment tu présenterais la DHA à un pote, en une phrase ?","Écris comme tu parles."]
-  ]
-}[TYPE];
+// k = clé, col = colonne Supabase, multi = plusieurs choix possibles
+// q(a) = question (a = réponses déjà données), d = consigne pour développer
+const QUESTIONS = [
+  { k:"situation", col:"situation", tag:"Ta situation", multi:false,
+    q:()=> M ? "Avant de rejoindre la DHA, tu faisais quoi ?" : "Aujourd'hui, tu fais quoi dans la vie ?",
+    opts:["Salarié(e) (CDI / CDD)","Intérim","Étudiant(e)","Alternance","En recherche d'emploi","Entrepreneur / indépendant"],
+    d:()=> "Développe : ton quotidien, tes horaires, ce que t'aimes et ce que t'aimes pas." },
 
-const MIN = 8; // caractères minimum par réponse
-const data = {type: TYPE, prenom:"", pseudo:""};
-const steps = document.getElementById("steps");
+  { k:"probleme", col:"probleme", tag:"Ton problème", multi:true,
+    q:()=> M ? "C'était quoi ton plus gros problème avant la DHA ?" : "C'est quoi ton plus gros problème aujourd'hui ?",
+    opts:["Pas assez d'argent à la fin du mois","Dépendre d'un patron et de ses horaires","Pas assez de temps pour mes proches","Je sais pas par où commencer pour gagner plus","Je trade déjà mais je suis pas régulier / rentable"],
+    d:()=> "Ok… mais POURQUOI c'est un problème pour toi ? Développe." },
+
+  { k:"consequence", col:"consequence", tag:"Les conséquences", multi:true,
+    q:()=> M ? "Si t'avais rien changé, dans 2-3 ans t'en serais où ?" : "Si dans 2-3 ans t'es exactement dans la même situation, ça donne quoi ?",
+    opts:["Toujours un taff que je supporte pas","Toujours juste niveau argent","Pas pouvoir aider ma famille","Pas de temps pour ma vie perso / mes proches","Des regrets, l'impression d'avoir perdu mon temps"],
+    d:()=> "Décris concrètement ce que ça changerait dans ta vie." },
+
+  { k:"frustration", col:"frustration", tag:"Ce que tu veux plus vivre", multi:true,
+    q:()=> M ? "Qu'est-ce que tu voulais plus vivre ?" : "Qu'est-ce que tu veux plus vivre, ou éviter à tout prix ?",
+    opts:["Le métro-boulot-dodo / le salariat","Demander la permission pour poser un jour","Compter chaque euro","Voir les autres avancer et pas moi","La vie chère","Me sentir bloqué(e)"],
+    d:()=> "Raconte une situation récente qui t'a vraiment saoulé(e)." },
+
+  { k:"solutions", col:"solutions", tag:"Ce que t'as déjà essayé", multi:true,
+    q:()=> M ? "Avant la DHA, t'avais déjà essayé quoi ?" : "Pour t'en sortir, t'as déjà essayé quoi ?",
+    opts:["Rien encore","Vidéos YouTube / TikTok","Copy trading","Une formation payante","Trader seul(e)","Un autre business (dropshipping, revente…)"],
+    d:()=> "Pourquoi ça a pas marché ? (ou pourquoi t'as encore rien essayé)" },
+
+  { k:"croyance_soi", col:null, tag:"Ce que tu penses de toi", multi:true,
+    q:()=> M ? "Avant de commencer, tu pensais quoi de toi par rapport au trading ?" : "Honnêtement, tu penses quoi de toi par rapport au trading ?",
+    opts:["Je suis capable si on me guide","J'ai peur de pas comprendre","J'ai peur de pas être constant(e)","J'ai pas assez de temps","Je suis pas sûr(e) d'être fait(e) pour ça"],
+    d:()=> "Pourquoi tu penses ça de toi ?" },
+
+  { k:"croyance_probleme", col:null, tag:"Ce que tu penses du problème", multi:true,
+    q:(a)=> `Tu as dit que ton problème c'était : <em>« ${esc(short(a.probleme))} »</em>. D'après toi, pourquoi ${M?"t'en étais":"t'en es"} encore là ?`,
+    opts:["J'ai pas les bonnes infos","J'ai pas de mentor / de cadre","J'ai pas d'argent à investir","C'est le système qui est fait comme ça","Je me suis pas encore donné(e) à fond"],
+    d:()=> "Développe : c'est quoi la vraie raison selon toi ?" },
+
+  { k:"croyance_solution", col:null, tag:"Ce que tu penses de la solution", multi:true,
+    q:(a)=> `Tu as essayé : <em>« ${esc(short(a.solutions))} »</em>. Et le trading comme solution, ${M?"t'en pensais":"t'en penses"} quoi ?`,
+    opts:["C'est la meilleure solution pour moi","Ça peut marcher mais c'est risqué","Y'a beaucoup d'arnaques dans le milieu","Faut un gros capital","Faut être accompagné(e) pour réussir"],
+    d:()=> "Développe ton avis." },
+
+  { k:"desirs", col:"desirs", tag:"Ce que tu veux", multi:true,
+    q:()=> M ? "Tu veux obtenir quoi grâce à la DHA ?" : "Tu veux obtenir quoi ?",
+    opts:["Un revenu en plus chaque mois","Quitter mon taff / le salariat","Plus de temps pour mes proches","Aider ma famille","Travailler d'où je veux","Maîtriser la finance et l'économie"],
+    d:()=> "Combien ou quoi exactement, et surtout POURQUOI c'est important pour toi ?" },
+
+  { k:"objections", col:"objections", tag:"Ce qui te retient", multi:true,
+    q:()=> M ? "Qu'est-ce qui a failli t'empêcher de rejoindre la DHA ?" : "Qu'est-ce qui t'empêche d'agir ou de te lancer maintenant ?",
+    opts:["Pas assez d'argent pour payer","Pas d'ordinateur","Pas de capital pour trader","J'y connais rien","Pas le temps","Peur de l'arnaque","Rien, je suis prêt(e)"],
+    d:()=> "Qu'est-ce qui te bloque le plus, et pourquoi ?" },
+
+  { k:"declencheurs", col:"declencheurs", tag:"Le déclic", multi:true,
+    q:()=> M ? "Qu'est-ce qui t'a fait dire oui ?" : "Qu'est-ce qui te ferait dire « ok, je me lance » ?",
+    opts:["Voir les résultats des membres","Être accompagné(e) par un mentor","Satisfait ou remboursé","Payer en plusieurs fois","Une communauté qui avance ensemble","Voir les résultats de Quincy"],
+    d:()=> M ? "Pourquoi à CE moment-là et pas avant ?" : "Pourquoi c'est ça qui te ferait passer à l'action maintenant ?" }
+];
+
+const ans = {};        // k -> {choix:[], autre:"", detail:""}
+const who = {prenom:"", pseudo:""};
 let cur = 0;
+const N = QUESTIONS.length;
 
-function esc(s){return s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function esc(s){return String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function label(k){ const a=ans[k]; if(!a) return ""; const l=[...a.choix]; if(a.autre) l.push(a.autre); return l.join(", "); }
+function short(s){ s=s||""; return s.length>90 ? s.slice(0,88)+"…" : s; }
+function flat(k){ const a=ans[k]; if(!a) return null; return `${label(k)} — ${a.detail}`; }
 
-// Intro
+const steps = document.getElementById("steps");
 let html = `<section class="step on" data-i="0">
-  <div class="tag">${TYPE==="membre"?"Membres DHA":"2 minutes chrono"}</div>
-  <h1>${TYPE==="membre"?"Aide-moi à faire grandir la DHA":"Dis-moi où t'en es"}</h1>
-  <p class="lead">${TYPE==="membre"
-    ? "10 questions sur ton parcours avant et depuis la DHA. Tes réponses m'aident à améliorer la formation et l'accompagnement."
-    : "10 questions rapides pour comprendre ta situation. Y'a pas de bonne ou mauvaise réponse, réponds juste avec tes mots."}</p>
+  <div class="tag">${M?"Membres DHA":"3 minutes chrono"}</div>
+  <h1>${M?"Aide-moi à faire grandir la DHA":"Dis-moi où t'en es"}</h1>
+  <p class="lead">${M
+    ? "11 questions sur ton parcours avant et depuis la DHA. Coche ce qui te correspond, puis développe avec tes mots."
+    : "11 questions rapides. Coche ce qui te correspond, puis développe avec tes mots. Y'a pas de bonne ou mauvaise réponse."}</p>
   <label for="prenom">Ton prénom</label>
   <input id="prenom" autocomplete="given-name" placeholder="Prénom">
   <label for="pseudo">Ton pseudo Insta / TikTok (facultatif)</label>
@@ -102,69 +149,90 @@ let html = `<section class="step on" data-i="0">
   <div class="nav"><button class="go" onclick="next()">C'est parti</button></div>
 </section>`;
 
-Q.forEach(([k,tag,q,hint],i)=>{
-  html += `<section class="step" data-i="${i+1}">
-    <div class="tag">${esc(tag)}</div>
-    <div class="q">${esc(q)}</div>
-    ${hint?`<div class="hint">${esc(hint)}</div>`:`<div class="hint"></div>`}
-    <textarea id="f_${k}" placeholder="Ta réponse…"></textarea>
-    <div class="err" id="e${i+1}"></div>
+QUESTIONS.forEach((Q,i)=>{
+  const n=i+1;
+  const opts=[...Q.opts,"Autre"].map((o,j)=>`<div class="opt ${Q.multi?"":"radio"}" data-q="${n}" data-v="${esc(o)}" onclick="pick(this,${n},${Q.multi})"><span class="box"></span><span>${esc(o)}</span></div>`).join("");
+  html += `<section class="step" data-i="${n}">
+    <div class="tag">${esc(Q.tag)}</div>
+    <div class="q" id="q${n}"></div>
+    <div class="sub">${Q.multi?"Plusieurs réponses possibles":"Une seule réponse"}</div>
+    <div class="opts">${opts}</div>
+    <input class="autre" id="a${n}" placeholder="Précise…">
+    <div class="dlab" id="dl${n}"></div>
+    <textarea id="d${n}" placeholder="Développe ici, avec tes mots…"></textarea>
+    <div class="err" id="e${n}"></div>
     <div class="nav"><button class="back" onclick="prev()">←</button>
-    <button class="go" onclick="next()">${i===Q.length-1?"Envoyer":"Suivant"}</button></div>
+    <button class="go" onclick="next()">${n===N?"Envoyer":"Suivant"}</button></div>
   </section>`;
 });
-
-html += `<section class="step done" data-i="${Q.length+1}">
+html += `<section class="step done" data-i="${N+1}">
   <div class="big">🪽</div>
-  <h1>Merci ${"<span id='pn'></span>"} !</h1>
+  <h1>Merci <span id="pn"></span> !</h1>
   <p class="lead">Tes réponses sont bien reçues. Elles vont vraiment m'aider.</p>
 </section>`;
 steps.innerHTML = html;
 
+function pick(el,n,multi){
+  const all=document.querySelectorAll(`.opt[data-q="${n}"]`);
+  if(!multi) all.forEach(o=>o!==el&&o.classList.remove("sel"));
+  el.classList.toggle("sel", multi ? !el.classList.contains("sel") : true);
+  const autreSel=[...all].some(o=>o.classList.contains("sel")&&o.dataset.v==="Autre");
+  document.getElementById("a"+n).classList.toggle("on",autreSel);
+  if(autreSel) document.getElementById("a"+n).focus();
+}
+
 function show(i){
   document.querySelectorAll(".step").forEach(s=>s.classList.toggle("on", +s.dataset.i===i));
-  cur = i;
-  const pct = Math.min(i, Q.length) / Q.length * 100;
-  document.getElementById("bar").style.width = pct+"%";
-  document.getElementById("count").textContent = (i>0 && i<=Q.length) ? `${i} / ${Q.length}` : "";
-  const ta = document.querySelector(`.step[data-i="${i}"] textarea`);
-  if(ta) setTimeout(()=>ta.focus(),50);
+  cur=i;
+  if(i>=1 && i<=N){
+    const Q=QUESTIONS[i-1];
+    const a={}; for(const k in ans) a[k]=label(k);
+    document.getElementById("q"+i).innerHTML = Q.q(a);
+    document.getElementById("dl"+i).textContent = Q.d(a);
+  }
+  document.getElementById("bar").style.width = (Math.min(i,N)/N*100)+"%";
+  document.getElementById("count").textContent = (i>0&&i<=N)?`${i} / ${N}`:"";
   window.scrollTo(0,0);
 }
 function prev(){ if(cur>0) show(cur-1); }
 
 async function next(){
-  const err = document.getElementById("e"+cur);
+  const err=document.getElementById("e"+cur);
   if(cur===0){
-    const p = document.getElementById("prenom").value.trim();
+    const p=document.getElementById("prenom").value.trim();
     if(p.length<2){ err.textContent="Mets ton prénom."; return; }
-    data.prenom = p; data.pseudo = document.getElementById("pseudo").value.trim();
+    who.prenom=p; who.pseudo=document.getElementById("pseudo").value.trim();
     err.textContent=""; return show(1);
   }
-  const [k] = Q[cur-1];
-  const v = document.getElementById("f_"+k).value.trim();
-  if(v.length<MIN){ err.textContent="Développe un peu plus ta réponse 🙏"; return; }
-  data[k]=v; err.textContent="";
-  if(cur<Q.length) return show(cur+1);
+  const Q=QUESTIONS[cur-1];
+  const sel=[...document.querySelectorAll(`.opt[data-q="${cur}"].sel`)].map(o=>o.dataset.v);
+  if(!sel.length){ err.textContent="Choisis au moins une réponse."; return; }
+  const autreTxt=document.getElementById("a"+cur).value.trim();
+  if(sel.includes("Autre") && autreTxt.length<2){ err.textContent="Précise ce que tu veux dire par « Autre »."; return; }
+  const detail=document.getElementById("d"+cur).value.trim();
+  if(detail.length<MIN){ err.textContent="Développe un peu plus, c'est la partie la plus importante 🙏"; return; }
+  ans[Q.k]={choix:sel.filter(v=>v!=="Autre"), autre:sel.includes("Autre")?autreTxt:"", detail};
+  err.textContent="";
+  if(cur<N) return show(cur+1);
 
-  // Envoi
-  const btn = document.querySelector(`.step[data-i="${cur}"] .go`);
-  btn.disabled = true; btn.textContent = "Envoi…";
+  const btn=document.querySelector(`.step[data-i="${cur}"] .go`);
+  btn.disabled=true; btn.textContent="Envoi…";
+  const row={ type:TYPE, prenom:who.prenom, pseudo:who.pseudo, reponses:ans,
+    croyances:["Sur soi : "+flat("croyance_soi"),"Sur le problème : "+flat("croyance_probleme"),"Sur la solution : "+flat("croyance_solution")].join("\n") };
+  QUESTIONS.forEach(Q=>{ if(Q.col) row[Q.col]=flat(Q.k); });
   try{
-    const r = await fetch(SB_URL+"/rest/v1/etude_marche",{
-      method:"POST",
+    const r=await fetch(SB_URL+"/rest/v1/etude_marche",{method:"POST",
       headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json",Prefer:"return=minimal"},
-      body:JSON.stringify(data)
-    });
+      body:JSON.stringify(row)});
     if(!r.ok) throw new Error(r.status);
-    document.getElementById("pn").textContent = data.prenom;
-    show(Q.length+1);
+    document.getElementById("pn").textContent=who.prenom;
+    show(N+1);
   }catch(e){
     btn.disabled=false; btn.textContent="Envoyer";
     err.textContent="Oups, l'envoi a échoué. Vérifie ta connexion et réessaie.";
   }
 }
-document.addEventListener("keydown",e=>{ if(e.key==="Enter" && e.target.tagName==="INPUT") next(); });
+document.addEventListener("keydown",e=>{ if(e.key==="Enter"&&e.target.tagName==="INPUT") next(); });
 </script>
 </body>
 </html>
