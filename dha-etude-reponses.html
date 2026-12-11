@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>DHA — Réponses étude de marché</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#04070e;--card:#0a1020;--line:#16233d;--txt:#eaf5ff;--mut:#8aa3c2;--blue:#2f95ff;--ice:#bfe2ff;--ok:#3ddc97;--warn:#ffb547}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,sans-serif;min-height:100vh}
+  .wrap{max-width:820px;margin:0 auto;padding:22px 16px 60px}
+  h1{font-size:24px;font-weight:900;background:linear-gradient(#fff,#bfe2ff 60%,#2f95ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+  .mut{color:var(--mut);font-size:13px}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+  .kpi b{display:block;font-size:22px;font-weight:900}
+  .kpi span{font-size:11px;color:var(--mut)}
+  .row{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+  .chip{border:1px solid var(--line);background:var(--card);color:var(--mut);border-radius:999px;padding:8px 13px;font:600 13px Inter,sans-serif;cursor:pointer}
+  .chip.on{border-color:var(--blue);color:var(--txt);background:rgba(47,149,255,.15)}
+  .sec{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:12px}
+  .sec h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--blue);margin-bottom:12px}
+  .bar{margin:7px 0}
+  .bar .l{display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;gap:10px}
+  .bar .t{height:7px;background:var(--line);border-radius:6px;overflow:hidden}
+  .bar .t i{display:block;height:100%;background:linear-gradient(90deg,var(--ice),var(--blue))}
+  details{margin-top:10px}
+  summary{cursor:pointer;color:var(--ice);font-size:13px;font-weight:600}
+  .quote{border-left:2px solid var(--blue);padding:6px 10px;margin:8px 0;font-size:14px;line-height:1.45}
+  .quote small{display:block;color:var(--mut);font-size:11px;margin-top:3px}
+  .person{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:10px}
+  .person .h{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .badge{font-size:11px;font-weight:700;border-radius:999px;padding:3px 8px}
+  .b-ok{background:rgba(61,220,151,.15);color:var(--ok)} .b-wip{background:rgba(255,181,71,.15);color:var(--warn)}
+  .b-type{background:rgba(47,149,255,.15);color:var(--ice)}
+  .qa{margin-top:10px;font-size:14px;line-height:1.45}
+  .qa b{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--blue);margin-bottom:2px}
+  .qa .c{color:var(--ice)}
+  .del{background:none;border:1px solid #4a2230;color:#ff7a7a;border-radius:8px;padding:5px 9px;font-size:12px;cursor:pointer}
+  .empty{color:var(--mut);text-align:center;padding:40px 0}
+  @media(max-width:520px){.kpis{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><h1>Étude de marché</h1><span class="mut" id="maj"></span></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="row" id="fType"></div>
+  <div class="row" id="fStat"></div>
+  <div class="row" id="fVue"></div>
+  <div id="out"><div class="empty">Chargement…</div></div>
+</div>
+<script src="dha-api.js"></script>
+<script>
+const CATS=[
+  ["situation","Situation actuelle"],["probleme","Problème"],["consequence","Conséquences"],["frustration","Frustrations & peurs"],
+  ["solutions","Solutions essayées"],["croyance_soi","Croyances — sur soi"],["croyance_probleme","Croyances — sur le problème"],
+  ["croyance_solution","Croyances — sur la solution"],["desirs","Désirs"],["objections","Objections"],["declencheurs","Déclencheurs d'achat"]
+];
+const F={type:"tous",stat:"tous",vue:"synthese"};
+let ROWS=[];
+const esc=t=>String(t==null?"":t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const when=d=>new Date(d).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+
+function chips(id,key,opts){
+  document.getElementById(id).innerHTML=opts.map(([v,l])=>`<button class="chip ${F[key]===v?"on":""}" onclick="F['${key}']='${v}';render()">${l}</button>`).join("");
+}
+function filtered(){
+  return ROWS.filter(r=>(F.type==="tous"||r.type===F.type)&&(F.stat==="tous"||r.statut===F.stat));
+}
+function render(){
+  chips("fType","type",[["tous","Tous"],["prospect","Prospects"],["membre","Membres"]]);
+  chips("fStat","stat",[["tous","Tous statuts"],["termine","Terminés"],["en_cours","En cours"]]);
+  chips("fVue","vue",[["synthese","Synthèse par catégorie"],["personnes","Par personne"]]);
+  const all=ROWS, L=filtered();
+  const k=(n,l)=>`<div class="kpi"><b>${n}</b><span>${l}</span></div>`;
+  document.getElementById("kpis").innerHTML=
+    k(all.length,"Réponses")+k(all.filter(r=>r.statut==="termine").length,"Terminées")+
+    k(all.filter(r=>r.statut!=="termine").length,"En cours")+k(all.filter(r=>r.type==="membre").length,"Membres");
+  const out=document.getElementById("out");
+  if(!L.length){ out.innerHTML='<div class="empty">Aucune réponse pour ce filtre.</div>'; return; }
+  out.innerHTML = F.vue==="synthese" ? synthese(L) : personnes(L);
+}
+function synthese(L){
+  return CATS.map(([key,lab])=>{
+    const rep=L.filter(r=>r.reponses&&r.reponses[key]);
+    if(!rep.length) return `<div class="sec"><h2>${lab}</h2><div class="mut">Pas encore de réponse.</div></div>`;
+    const cnt={};
+    rep.forEach(r=>{ const a=r.reponses[key]; (a.choix||[]).forEach(c=>cnt[c]=(cnt[c]||0)+1); if(a.autre) cnt["Autre"]=(cnt["Autre"]||0)+1; });
+    const bars=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([c,n])=>{
+      const p=Math.round(n/rep.length*100);
+      return `<div class="bar"><div class="l"><span>${esc(c)}</span><span class="mut">${n} · ${p}%</span></div><div class="t"><i style="width:${p}%"></i></div></div>`;
+    }).join("");
+    const autres=rep.filter(r=>r.reponses[key].autre).map(r=>`<div class="quote">${esc(r.reponses[key].autre)}<small>${esc(r.prenom||"?")} · ${r.type}</small></div>`).join("");
+    const quotes=rep.map(r=>`<div class="quote">${esc(r.reponses[key].detail)}<small>${esc(r.prenom||"?")} · ${r.type} · ${esc((r.reponses[key].choix||[]).join(", "))}</small></div>`).join("");
+    return `<div class="sec"><h2>${lab} <span class="mut">(${rep.length})</span></h2>${bars}
+      ${autres?`<details><summary>Réponses « Autre » (${rep.filter(r=>r.reponses[key].autre).length})</summary>${autres}</details>`:""}
+      <details><summary>Les « pourquoi » (${rep.length})</summary>${quotes}</details></div>`;
+  }).join("");
+}
+function personnes(L){
+  return L.map(r=>{
+    const a=r.reponses||{};
+    const qa=CATS.filter(([k])=>a[k]).map(([k,lab])=>{
+      const x=a[k]; const ch=[...(x.choix||[])]; if(x.autre) ch.push("Autre : "+x.autre);
+      return `<div class="qa"><b>${lab}</b><span class="c">${esc(ch.join(", "))}</span><br>${esc(x.detail)}</div>`;
+    }).join("");
+    const st=r.statut==="termine"?'<span class="badge b-ok">Terminé</span>':`<span class="badge b-wip">En cours · ${r.etape||0}/11</span>`;
+    return `<div class="person"><div class="h"><div><b>${esc(r.prenom||"Sans prénom")}</b> ${r.pseudo?`<span class="mut">${esc(r.pseudo)}</span>`:""}
+      <div class="row" style="margin:6px 0 0"><span class="badge b-type">${r.type}</span>${st}<span class="mut">${when(r.updated_at)}</span></div></div>
+      <button class="del" onclick="del('${r.id}','${esc(r.prenom||"")}')">Suppr.</button></div>${qa||'<div class="qa mut">Aucune question encore remplie.</div>'}</div>`;
+  }).join("");
+}
+async function load(){
+  try{
+    ROWS=await DHA.admin("dha_admin_etude")||[];
+    document.getElementById("maj").textContent="Mis à jour "+new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
+    render();
+  }catch(e){ document.getElementById("out").innerHTML='<div class="empty">Erreur de chargement : '+esc(e.message)+'</div>'; }
+}
+async function del(id,p){
+  if(!confirm("Supprimer définitivement la réponse de "+(p||"cette personne")+" ?")) return;
+  try{ await DHA.admin("dha_admin_etude_del",{p_id:id}); load(); }catch(e){ alert("Suppression impossible : "+e.message); }
+}
+DHA.adminGate(()=>{ load(); setInterval(()=>{ if(document.visibilityState==="visible") load(); },30000); });
+</script>
+</body>
+</html>
