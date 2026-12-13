@@ -1692,8 +1692,8 @@ function candLink(c){
   return '';
 }
 /* message prêt à envoyer au candidat ({prenom} est remplacé) */
-var CANDMSG_LS = 'cerveau-candmsg';
-var CANDMSG_DEF = "Salut {prenom}, tu vas bien ? 👋\nC'est Quincy de la DHA. J'ai bien reçu ta candidature, merci à toi !\nJe voulais discuter avec toi vite fait pour voir où tu en es et ce que tu veux atteindre avec le trading. Tu es dispo quand ?";
+var CANDMSG_LS = 'cerveau-candmsg2';
+var CANDMSG_DEF = "Salut {prenom}, tu vas bien ?\nC'est Quincy de la DHA. J'ai bien reçu ta candidature, merci à toi !\nJe voulais discuter avec toi vite fait pour voir où tu en es et ce que tu veux atteindre avec le trading.";
 function candMsgTpl(){ try{ return localStorage.getItem(CANDMSG_LS) || CANDMSG_DEF; }catch(e){ return CANDMSG_DEF; } }
 function candMsg(c){ var pr = String(c.prenom||'').trim().split(/\s+/)[0]; pr = pr ? pr.charAt(0).toUpperCase()+pr.slice(1) : ''; return candMsgTpl().replace(/\s*\{prenom\}/g, pr?' '+pr:'').replace(/^Salut ,/,'Salut,'); }
 // Lien qui ouvre la conversation, avec le message déjà écrit quand le réseau le permet
@@ -1831,7 +1831,7 @@ function leadNext(l){
 function leadMsg(l, n){
   var p = l.prenom ? ' '+l.prenom : '', s = l.situation||'';
   var EB = l.origine==='ebook';
-  if(n===0 && EB) return (l.vu_pct>=90 ? 'Salut'+p+' 👋 C\'est Quincy de la DHA. Merci d\'avoir lu l\'ebook jusqu\'au bout 🙏 Qu\'est-ce qui t\'a le plus appris ?' : 'Salut'+p+' 👋 C\'est Quincy de la DHA. T\'as pu lire l\'ebook ?');
+  if(n===0 && EB) return 'Salut'+p+'. C\'est Quincy de la DHA. Merci d\'avoir lu l\'ebook jusqu\'au bout, je voulais savoir si ça t\'a bien aidé ?';
   if(n===1 && EB) return 'Tu as pu tester ce que j\'explique dans l\'ebook, la règle du 1 % ou le compte démo ? Si tu as une question, même bête, envoie-la, je te réponds direct 🙏';
   if(n===0) return (l.vu_pct>=90 ? 'Salut'+p+' 👋 C\'est Quincy de la DHA. Merci d\'avoir regardé la vidéo jusqu\'au bout 🙏 Qu\'est-ce qui t\'a le plus parlé ?' : 'Salut'+p+' 👋 C\'est Quincy de la DHA. T\'as pu regarder la vidéo jusqu\'au bout ?');
   if(n===1) return 'Tu as eu le temps d\'y repenser ? Si tu as une question, même bête, envoie-la, je te réponds direct 🙏';
