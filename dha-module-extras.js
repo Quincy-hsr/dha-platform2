@@ -117,7 +117,7 @@
     try { quizDone = false; } catch (e) {}
     try { Object.keys(quizAnswers).forEach(function (k) { quizAnswers[k] = null; }); } catch (e) {}
     document.querySelectorAll('.quiz-option').forEach(function (o) {
-      o.classList.remove('correct', 'wrong', 'selected');
+      o.classList.remove('correct', 'wrong', 'selected', 'dq-sel');
       o.style.borderColor = ''; o.style.background = ''; o.style.color = '';
       var h = o.getAttribute('onclick');
       if (h) o.setAttribute('onclick', h); // réactive le clic retiré à la validation

@@ -8,6 +8,17 @@
 (function () {
   if (window.__dhaTheme) return; window.__dhaTheme = true;
 
+  // Quiz : garde la réponse choisie visible (la classe dq-sel suit le choix tant que le quiz n'est pas validé)
+  document.addEventListener('click', function (e) {
+    var o = e.target && e.target.closest && e.target.closest('.quiz-option');
+    if (!o || !o.onclick || !o.parentNode) return;
+    setTimeout(function () {
+      try { if (typeof quizDone !== 'undefined' && quizDone) return; } catch (x) {}
+      Array.prototype.forEach.call(o.parentNode.querySelectorAll('.quiz-option'), function (s) { s.classList.remove('dq-sel'); });
+      o.classList.add('dq-sel');
+    }, 0);
+  }, true);
+
   // Appli sur l'écran d'accueil : icône DHA, nom, plein écran
   [['link', { rel: 'apple-touch-icon', href: 'apple-touch-icon.png' }],
    ['link', { rel: 'manifest', href: 'manifest.webmanifest' }],
@@ -76,6 +87,10 @@
     '.btn-submit,.btn-demo,.btn{border-radius:999px!important;}' +
     '.complete-btn,.quiz-submit,.question-box-send{background:linear-gradient(135deg,#1E64FF,#00D4FF)!important;color:#020610!important;box-shadow:0 0 26px rgba(0,212,255,0.45),inset 0 1px 0 rgba(255,255,255,0.45)!important;border:none!important;}' +
     '.quiz-option{border-radius:16px!important;background:rgba(255,255,255,0.04)!important;border:1px solid var(--th-line)!important;}' +
+    /* réponse choisie / corrigée : doit passer devant le fond du thème (sinon la sélection est invisible) */
+    '.quiz-option.dq-sel{background:rgba(157,78,221,0.16)!important;border-color:rgba(190,120,255,0.75)!important;color:#fff!important;box-shadow:0 0 0 1px rgba(190,120,255,0.35)!important;}' +
+    '.quiz-option.correct{background:rgba(0,255,136,0.12)!important;border-color:rgba(0,255,136,0.6)!important;color:#00FF88!important;box-shadow:none!important;}' +
+    '.quiz-option.wrong{background:rgba(255,68,102,0.12)!important;border-color:rgba(255,68,102,0.6)!important;color:#FF4466!important;box-shadow:none!important;}' +
     '.quiz-option-letter{border-radius:10px!important;}' +
     '.module-num,.exercice-step-num{border-radius:14px!important;}' +
     '.module-badge,.module-meta-item,.xp-pill,.topbar-xp,.player-rang{border-radius:999px!important;}' +
