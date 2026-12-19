@@ -948,7 +948,8 @@ async function goStep3() {
         parrain: userData.parrain ? '@' + userData.parrain + ' (commission à valider dans l\'admin)' : 'Aucun',
         classe: classeLabels[selectedClasse] || selectedClasse || 'Non précisée',
         pack: packLabels[userData.offre] || 'Non précisé',
-        date_inscription: new Date().toLocaleString('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'full', timeStyle: 'short' })
+        date_inscription: new Date().toLocaleString('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'full', timeStyle: 'short' }),
+        annonce_url: 'https://digitalhustleracademy.digital/dha-annonce.html?p=' + encodeURIComponent(userData.pseudo || '')
       });
     } catch(emailErr) {
       console.log('EmailJS error (non-bloquant):', emailErr);

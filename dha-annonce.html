@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta name="robots" content="noindex"/>
+<title>DHA — Annonce nouveau membre</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet"/>
+<style>
+:root{--bg:#030814;--cyan:#00D4FF;--blue:#1E64FF;--white:#E8F4FF;--dim:rgba(232,244,255,0.6);--line:rgba(255,255,255,0.12);}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:radial-gradient(800px 500px at 50% -10%,rgba(30,100,255,0.25),transparent),var(--bg);color:var(--white);font-family:Manrope,system-ui,sans-serif;min-height:100vh;padding:18px 16px 40px}
+.wrap{max-width:460px;margin:0 auto}
+h1{font-family:Sora,sans-serif;font-size:19px;font-weight:800;margin-bottom:4px}
+.sub{color:var(--dim);font-size:13.5px;margin-bottom:14px;line-height:1.5}
+.row{display:flex;gap:8px;margin-bottom:12px}
+.row input{flex:1;min-width:0;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,0.05);color:var(--white);font:inherit;font-size:16px}
+.fmt{display:flex;gap:6px;margin-bottom:12px}
+.fmt button{flex:1;padding:10px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,0.04);color:var(--white);font:700 13px Manrope,sans-serif;cursor:pointer}
+.fmt button.on{border-color:var(--cyan);background:rgba(0,212,255,0.12);color:var(--cyan)}
+canvas{width:100%;height:auto;border-radius:18px;border:1px solid var(--line);display:block;background:#050b1c}
+.acts{display:flex;gap:8px;margin-top:14px}
+.btn{flex:1;padding:14px;border-radius:999px;border:none;font:800 14px Sora,sans-serif;cursor:pointer;color:#020610;background:linear-gradient(135deg,#1E64FF,#00D4FF);box-shadow:0 0 26px rgba(0,212,255,0.35)}
+.btn.ghost{background:rgba(255,255,255,0.06);color:var(--white);border:1px solid var(--line);box-shadow:none}
+.note{color:var(--dim);font-size:12.5px;margin-top:10px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>📸 Annonce : nouveau Hustler</h1>
+  <p class="sub">L'image à poster en story pour souhaiter la bienvenue. Tu peux corriger le pseudo avant de la télécharger.</p>
+  <form class="row" id="f"><input id="ps" autocomplete="off" placeholder="Pseudo du membre" aria-label="Pseudo du membre"/></form>
+  <div class="fmt" role="group" aria-label="Format">
+    <button type="button" data-f="story" class="on">Story 9:16</button>
+    <button type="button" data-f="post">Post 4:5</button>
+  </div>
+  <canvas id="cv" width="1080" height="1920" aria-label="Image d'annonce"></canvas>
+  <div class="acts">
+    <button type="button" class="btn" id="dl">⬇️ Télécharger</button>
+    <button type="button" class="btn ghost" id="sh" hidden>📤 Partager</button>
+  </div>
+  <p class="note">Sur iPhone : « Partager » puis « Enregistrer l'image » ou directement Instagram.</p>
+</div>
+<script>
+(function(){
+  var SB_URL='https://kdetwppxsfoagyndrlzr.supabase.co', SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtkZXR3cHB4c2ZvYWd5bmRybHpyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzcyMzM3NjQsImV4cCI6MjA5MjgwOTc2NH0.OodaFQKEHcncDYdO6uM121NAUbyxD4UxpptSjzzZOi0';
+  var q=new URLSearchParams(location.search);
+  var pseudo=(q.get('p')||q.get('pseudo')||'').replace(/^@/,'').trim();
+  var FMT='story', avatar=null, logo=new Image();
+  var cv=document.getElementById('cv'), ctx=cv.getContext('2d'), ps=document.getElementById('ps');
+  ps.value=pseudo;
+  logo.onload=draw; logo.src='DHA_logo.png';
+
+  function loadAvatar(){
+    avatar=null; if(!pseudo){draw();return;}
+    fetch(SB_URL+'/rest/v1/rpc/dha_avatars',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_pseudos:[pseudo]})})
+      .then(function(r){return r.json();}).then(function(d){
+        var src=d&&d[pseudo]; if(!src){draw();return;}
+        var im=new Image(); im.onload=function(){avatar=im;draw();}; im.onerror=draw; im.src=src;
+      }).catch(draw);
+  }
+
+  function cover(img,x,y,w,h){
+    var r=Math.max(w/img.width,h/img.height), iw=img.width*r, ih=img.height*r;
+    ctx.drawImage(img,x+(w-iw)/2,y+(h-ih)/2,iw,ih);
+  }
+  function fit(txt,font,max,size){ do{ ctx.font=font.replace('{s}',size); size-=2; }while(ctx.measureText(txt).width>max && size>30); return size+2; }
+  function glowText(txt,x,y,color,blur){
+    ctx.save(); ctx.shadowColor=color; ctx.shadowBlur=blur; ctx.fillText(txt,x,y); ctx.restore(); ctx.fillText(txt,x,y);
+  }
+
+  function draw(){
+    var W=1080, H=FMT==='story'?1920:1350; cv.width=W; cv.height=H;
+    var S=FMT==='story';
+    // fond
+    ctx.fillStyle='#030814'; ctx.fillRect(0,0,W,H);
+    var lh=S?760:540, ly=S?110:96, lw=lh*1.5, lx=(W-lw)/2;
+    if(logo.complete&&logo.naturalWidth){
+      ctx.save(); ctx.globalAlpha=0.95; ctx.drawImage(logo,lx,ly,lw,lh); ctx.restore();
+    }
+    // fondus haut / bas du logo
+    var g=ctx.createLinearGradient(0,ly,0,ly+lh);
+    g.addColorStop(0,'rgba(3,8,20,1)'); g.addColorStop(0.12,'rgba(3,8,20,0)'); g.addColorStop(0.72,'rgba(3,8,20,0)'); g.addColorStop(1,'rgba(3,8,20,1)');
+    ctx.fillStyle=g; ctx.fillRect(Math.min(0,lx),ly,Math.max(W,lw),lh+2);
+    var g2=ctx.createLinearGradient(Math.max(lx,0),0,Math.min(lx+lw,W),0);
+    g2.addColorStop(0,'rgba(3,8,20,0.9)'); g2.addColorStop(0.1,'rgba(3,8,20,0)'); g2.addColorStop(0.9,'rgba(3,8,20,0)'); g2.addColorStop(1,'rgba(3,8,20,0.9)');
+    ctx.fillStyle=g2; ctx.fillRect(Math.max(lx,0),ly,Math.min(lw,W),lh);
+    // halo bas
+    var rg=ctx.createRadialGradient(W/2,H*0.72,20,W/2,H*0.72,W*0.75);
+    rg.addColorStop(0,'rgba(0,212,255,0.18)'); rg.addColorStop(1,'rgba(0,212,255,0)');
+    ctx.fillStyle=rg; ctx.fillRect(0,0,W,H);
+    // étoiles
+    var seed=7; function rnd(){ seed=(seed*16807)%2147483647; return seed/2147483647; }
+    for(var i=0;i<90;i++){ ctx.fillStyle='rgba(180,220,255,'+(0.15+rnd()*0.5)+')'; ctx.beginPath(); ctx.arc(rnd()*W, ly+lh*0.8+rnd()*(H-ly-lh*0.8), rnd()*2.2+0.4,0,7); ctx.fill(); }
+
+    ctx.textAlign='center'; ctx.textBaseline='alphabetic';
+    // badge
+    var by=S?96:22;
+    ctx.font='800 30px Sora, sans-serif';
+    var bt='🔥  NOUVEAU HUSTLER', bw=ctx.measureText(bt).width+70;
+    ctx.fillStyle='rgba(0,212,255,0.12)'; ctx.strokeStyle='rgba(0,212,255,0.7)'; ctx.lineWidth=2;
+    rrect(W/2-bw/2,by,bw,66,33); ctx.fill(); ctx.stroke();
+    ctx.fillStyle='#7FE9FF'; ctx.fillText(bt,W/2,by+44);
+
+    // avatar
+    var cy=S?ly+lh+110:ly+lh+70, R=S?150:110;
+    ctx.save(); ctx.shadowColor='rgba(0,212,255,0.9)'; ctx.shadowBlur=60;
+    ctx.beginPath(); ctx.arc(W/2,cy,R+10,0,7); ctx.fillStyle='#00D4FF'; ctx.fill(); ctx.restore();
+    var ag=ctx.createLinearGradient(W/2-R,cy-R,W/2+R,cy+R); ag.addColorStop(0,'#1E64FF'); ag.addColorStop(1,'#00D4FF');
+    ctx.beginPath(); ctx.arc(W/2,cy,R+10,0,7); ctx.fillStyle=ag; ctx.fill();
+    ctx.save(); ctx.beginPath(); ctx.arc(W/2,cy,R,0,7); ctx.clip();
+    if(avatar){ cover(avatar,W/2-R,cy-R,2*R,2*R); }
+    else { ctx.fillStyle='#0A1430'; ctx.fillRect(W/2-R,cy-R,2*R,2*R); ctx.fillStyle='#E8F4FF'; ctx.font='800 '+Math.round(R*1.05)+'px Sora, sans-serif'; ctx.textBaseline='middle'; ctx.fillText((pseudo||'?').charAt(0).toUpperCase(),W/2,cy+6); ctx.textBaseline='alphabetic'; }
+    ctx.restore();
+
+    // textes
+    var y=cy+R+(S?150:115);
+    var name='@'+(pseudo||'pseudo');
+    var fs=fit(name,'800 {s}px Sora, sans-serif',W-120,S?110:96);
+    ctx.font='800 '+fs+'px Sora, sans-serif'; ctx.fillStyle='#FFFFFF';
+    glowText(name,W/2,y,'rgba(0,212,255,0.85)',40);
+    y+=S?110:92;
+    // « a rejoint la DHA » sur une ligne : DHA en cyan
+    var f1='700 '+(S?62:54)+'px Sora, sans-serif', f2='800 '+(S?78:68)+'px Sora, sans-serif';
+    ctx.font=f1; var w1=ctx.measureText('a rejoint la ').width; ctx.font=f2; var w2=ctx.measureText('DHA').width;
+    var x0=W/2-(w1+w2)/2; ctx.textAlign='left';
+    ctx.font=f1; ctx.fillStyle='rgba(232,244,255,0.9)'; ctx.fillText('a rejoint la ',x0,y);
+    ctx.font=f2; var tg=ctx.createLinearGradient(x0+w1,0,x0+w1+w2,0); tg.addColorStop(0,'#1E9BFF'); tg.addColorStop(1,'#00D4FF');
+    ctx.fillStyle=tg; glowText('DHA',x0+w1,y,'rgba(0,212,255,0.8)',34);
+    ctx.textAlign='center';
+    y+=S?110:90;
+    ctx.font='800 '+(S?50:42)+'px Manrope, sans-serif'; ctx.fillStyle='#FFD700';
+    glowText('Bienvenue dans la team ! 🎉',W/2,y,'rgba(255,215,0,0.45)',24);
+    confettis(W,H,cy,R,S);
+
+    // pied
+    ctx.font='700 30px Manrope, sans-serif'; ctx.fillStyle='rgba(232,244,255,0.5)';
+    ctx.fillText('digitalhustleracademy.digital',W/2,H-(S?120:56));
+  }
+  // confettis autour de la photo et du titre
+  function confettis(W,H,cy,R,S){
+    var sd=42; function rn(){ sd=(sd*16807)%2147483647; return sd/2147483647; }
+    var cols=['#00D4FF','#1E64FF','#FFD700','#FF4FA3','#00FF88','#B47CFF'];
+    for(var i=0;i<70;i++){
+      var x=rn()*W, y=cy-R-30+rn()*(S?800:620);
+      if(Math.abs(x-W/2)<R+60 && Math.abs(y-cy)<R+60) continue;
+      if(Math.abs(x-W/2)<380 && y>cy+R+40 && y<cy+R+(S?470:380)) continue;
+      ctx.save(); ctx.translate(x,y); ctx.rotate(rn()*Math.PI); ctx.globalAlpha=0.55+rn()*0.4;
+      ctx.fillStyle=cols[Math.floor(rn()*cols.length)];
+      if(rn()<0.35){ ctx.beginPath(); ctx.arc(0,0,4+rn()*5,0,7); ctx.fill(); } else ctx.fillRect(-9,-4,14+rn()*10,7+rn()*4);
+      ctx.restore();
+    }
+  }
+  function rrect(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+
+  function blob(cb){ cv.toBlob(cb,'image/png'); }
+  function fname(){ return 'dha-bienvenue-'+(pseudo||'membre').replace(/[^a-z0-9_-]/gi,'')+'-'+FMT+'.png'; }
+  document.getElementById('dl').onclick=function(){ blob(function(b){ var a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=fname(); document.body.appendChild(a); a.click(); setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1500); }); };
+  var sh=document.getElementById('sh');
+  try{ if(navigator.canShare && navigator.canShare({files:[new File([new Blob(['x'])],'x.png',{type:'image/png'})]})) sh.hidden=false; }catch(e){}
+  sh.onclick=function(){ blob(function(b){ var f=new File([b],fname(),{type:'image/png'}); navigator.share({files:[f]}).catch(function(){}); }); };
+  document.querySelectorAll('.fmt button').forEach(function(b){ b.onclick=function(){ document.querySelectorAll('.fmt button').forEach(function(x){x.classList.toggle('on',x===b);}); FMT=b.getAttribute('data-f'); draw(); }; });
+  var t; ps.addEventListener('input',function(){ pseudo=ps.value.replace(/^@/,'').trim(); draw(); clearTimeout(t); t=setTimeout(loadAvatar,600); });
+  document.getElementById('f').onsubmit=function(e){ e.preventDefault(); ps.blur(); };
+  (document.fonts&&document.fonts.load?Promise.all([document.fonts.load('800 60px Sora'),document.fonts.load('700 40px Manrope'),document.fonts.load('600 40px Manrope')]).catch(function(){}):Promise.resolve()).then(function(){ draw(); loadAvatar(); });
+})();
+</script>
+</body>
+</html>

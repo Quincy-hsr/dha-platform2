@@ -3209,6 +3209,7 @@ function tousCard(x){
     : inactif ? 'Salut '+(x.prenom||'')+' 👋 C\'est Quincy. Ça fait quelques jours que je ne te vois plus sur la plateforme, tout va bien ? Tu en es où ?' : 'Salut '+(x.prenom||'')+' 👋 C\'est Quincy. Comment ça avance de ton côté ?';
   var acts = (wa?'<a class="btn small'+(inactif||x.src==='broker'?' primary':'')+'" href="https://wa.me/'+wa+'?text='+encodeURIComponent(msg)+'" target="_blank" rel="noopener">💬 '+(inactif?'Relancer':'Écrire')+'</a>':'')
     +'<button type="button" class="btn small" data-act="uid-open" data-src="'+esc(x.src)+'" data-id="'+esc(x.id)+'">🔢 '+(x.uid?'Modifier l\'UID':'Ajouter l\'UID')+'</button>'
+    +(x.src==='plat'&&x.pseudo?'<a class="btn small" href="dha-annonce.html?p='+encodeURIComponent(x.pseudo)+'" target="_blank" rel="noopener">📸 Annonce</a>':'')
     +(x.src==='plat'?'<button type="button" class="btn small'+(tKindOk(x,'fix')?' primary':'')+'" data-act="forfait-open" data-id="'+esc(x.id)+'">✏️ Forfait</button>':'')
     +(x.fiche?'<button type="button" class="btn small" data-act="open-client" data-id="'+esc(x.fiche.id)+'">📋 Fiche</button>':'')
     +(x.src==='broker'?'<label class="ccheck"><input type="checkbox" data-act="lead-contacte" data-id="'+esc(x.id)+'"'+(x.contacte?' checked':'')+'> Contacté</label>':'');
