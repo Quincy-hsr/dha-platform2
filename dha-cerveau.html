@@ -2062,18 +2062,35 @@ var XP_ACTIONS = [
 ];
 /* ---------- comptes de la plateforme sans fiche ---------- */
 /* Types de membres (une personne peut en avoir plusieurs) */
-var MTYPES = [['all','Tous'],['formation','🎓 Formation'],['accomp','🤝 Accompagnement'],['copy','📈 Copy trading 💻'],['vantage','🏦 Vantage'],['ancien','🕰️ Ancien forfait']];
+var MTYPES = [['all','Tous'],['formation','🎓 Formation'],['accomp','🤝 Accompagnement'],['copy','📈 Copy trading seul'],['vantage','🏦 Vantage'],['ancien','🕰️ Ancien forfait']];
 function typesMembre(m){
   var t = [], pk = String(m && m.pack || '');
   if(!m) return t;
   if(pk==='180') t.push('formation');
   if(pk==='500' || pk==='750') t.push('accomp');
   if(pk==='medium') t.push('ancien');
-  if(m.copy_trading || pk==='copy' || (m.copy_abo && m.copy_abo!=='')) t.push('copy');
+  if(pk==='copy') t.push('copy');
+  else if(m.copy_trading || (m.copy_abo && m.copy_abo!=='')) t.push('copyx'); // copy inclus dans son offre : petit badge, pas dans le filtre
   if(m.copy_uid && String(m.copy_uid).trim()) t.push('vantage');
   return t;
 }
-function typesTags(t){ if(!t.length) return ''; var L = {}; MTYPES.forEach(function(x){ L[x[0]] = x[1]; }); return '<div class="mtags">'+t.map(function(k){ return '<span class="mtag mt-'+k+'">'+L[k]+'</span>'; }).join('')+'</div>'; }
+function typesTags(t){ if(!t.length) return ''; var L = {copyx:'📈 + Copy'}; MTYPES.forEach(function(x){ L[x[0]] = x[1]; }); return '<div class="mtags">'+t.map(function(k){ return '<span class="mtag mt-'+k+'">'+L[k]+'</span>'; }).join('')+'</div>'; }
+/* Copy trading seul : 50 € le 1er mois, puis 30 € chaque mois à la même date */
+function copyDue(m){
+  if(!m || String(m.pack)!=='copy') return null;
+  var start = new Date(m.copy_depuis || m.date_inscription || Date.now()); if(isNaN(start)) return null;
+  var today = new Date(); today.setHours(0,0,0,0);
+  var fin = m.copy_abo_fin ? new Date(m.copy_abo_fin) : null;
+  if(fin && !isNaN(fin) && fin >= today) return {start:start.getTime(), at:fin.getTime(), stripe:true};
+  var d = new Date(start), k = 0; d.setHours(0,0,0,0);
+  while(d < today || k===0){ k++; d = new Date(start.getFullYear(), start.getMonth()+k, Math.min(start.getDate(), 28)); }
+  return {start:start.getTime(), at:d.getTime(), stripe:false};
+}
+function copyDueTxt(m){
+  var q = copyDue(m); if(!q) return '';
+  var f = function(t){ return new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'short'}); };
+  return '💳 50 € payés le '+f(q.start)+' · prochain paiement : <b>30 € le '+f(q.at)+'</b>';
+}
 function typesFiche(c){
   var m = memberOf(c); if(m){ var t = typesMembre(m); if(t.length) return t; }
   var o = String(c.offer||'')+' '+String(c.price||'');
@@ -2089,7 +2106,7 @@ function platSansFiche(){
 function platCard(m){
   var last = (PLAT.last||{})[normPseudo(m.pseudo)], nom = [m.prenom,m.nom].filter(Boolean).join(' ');
   return '<div class="card ccard"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><h3>@'+esc(m.pseudo)+(nom?' <span class="sub" style="font-weight:500;font-size:14px">· '+esc(nom)+'</span>':'')+'</h3><span class="badge" style="margin:0">Sans fiche</span></div>'
-    +typesTags(typesMembre(m))+'<div class="p-when" style="margin:0">⚡ '+fmtN(m.xp||0)+' XP · niveau '+levelOf(m.xp)+(last?' · vu '+ago(last):'')+(m.actif===false?' · 🚫 accès retiré':'')+'</div>'
+    +typesTags(typesMembre(m))+(copyDue(m)?'<div class="p-when" style="margin:0">'+copyDueTxt(m)+'</div>':'')+'<div class="p-when" style="margin:0">⚡ '+fmtN(m.xp||0)+' XP · niveau '+levelOf(m.xp)+(last?' · vu '+ago(last):'')+(m.actif===false?' · 🚫 accès retiré':'')+'</div>'
     +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto"><button type="button" class="btn small primary" data-act="xpm-open" data-v="'+esc(m.id)+'">⚡ Ajouter de l\'XP</button><button type="button" class="btn small" data-act="mk-fiche" data-v="'+esc(m.id)+'">Créer sa fiche</button></div></div>';
 }
 
@@ -2430,7 +2447,9 @@ function paintTracker(a, b){
   var att = S.clients.filter(function(c){ return c.status!=='perdu' && c.payMulti && remainingOf(c)>0; }).map(function(c){
     var due = nextDue(c);
     return {c:c, due:due, n:qkNextPay(c), retard:due < now};
-  }).sort(function(x,y){ return x.due-y.due; });
+  }).concat(PLAT.members.filter(function(m){ return String(m.pack)==='copy' && m.actif!==false && copyDue(m); }).map(function(m){
+    return {m:m, due:copyDue(m).at, n:30, retard:false};
+  })).sort(function(x,y){ return x.due-y.due; });
   var reste = S.clients.filter(function(c){ return c.status!=='perdu'; }).reduce(function(t,c){ return t+remainingOf(c); },0);
   var ceMois = att.filter(function(x){ return x.due < finMois; }).reduce(function(t,x){ return t+x.n; },0);
   var encMois = encaisse(new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime(), finMois);
@@ -2440,6 +2459,7 @@ function paintTracker(a, b){
     + '<div><b>'+eur(reste)+'</b><small>reste à encaisser au total</small></div>'
     + '<div><b>'+(srv&&!srv.erreur?eur(mrr)+'/mois':'—')+'</b><small>copy trading récurrent ('+(srv&&!srv.erreur?fmtN(srv.copy_actifs)+' abonné'+(srv.copy_actifs>1?'s':'')+' actif'+(srv.copy_actifs>1?'s':''):'…')+')</small></div></div>';
   if(att.length) hm += '<div class="qk-list det-list" style="margin-top:12px">'+att.slice(0,8).map(function(x){
+      if(x.m) return detRow('@'+esc(x.m.pseudo)+' · copy', 'Attendu le '+esc(dShort(x.due))+' · abonnement 30 €/mois', '+'+euro(x.n), 'tous-copy', x.m.id);
       return detRow(esc(x.c.name||'Sans nom'), (x.retard?'<span style="color:var(--leak);font-weight:700">En retard</span> · attendu le ':'Attendu le ')+esc(dShort(x.due))+' · reste '+esc(euro(remainingOf(x.c))), '+'+euro(x.n), 'open-client', x.c.id); }).join('')+'</div>';
   else hm += '<p class="note" style="margin-top:10px">Aucune mensualité en attente.</p>';
   hm += '<p class="note" style="margin:10px 0 0">Les dates attendues sont celles notées dans les fiches, sinon 30 jours après le dernier paiement. Le copy trading n\'est pas compté dans l\'encaissé tant que ses paiements ne sont pas notés dans les fiches.</p>';
@@ -3198,7 +3218,7 @@ function tousCard(x){
   L.push('<div class="t-l"><b>Contact</b><span>'+(x.tel?esc(x.tel):'pas de numéro')+(x.pseudo?' · @'+esc(x.pseudo):'')+' · UID : '+(x.uid?'<b>'+esc(x.uid)+'</b>':'<span style="color:var(--muted)">pas encore</span>')+(x.depuis?' · arrivé le '+new Date(x.depuis).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'}):'')+'</span></div>');
   if(x.src==='plat'){
     var ab = x.abo==='actif' ? '<span style="color:var(--gain)">actif</span>' : x.abo==='echec' ? '<span style="color:var(--leak)">paiement échoué</span>' : x.abo ? esc(x.abo) : (x.kind==='500'||x.kind==='750' ? 'inclus' : '—');
-    L.push('<div class="t-l"><b>Offre</b><span>'+esc(T_LBL[x.kind]||'Sans offre')+(x.packOk===false?' · <span style="color:#E8A33D">offre à vérifier</span>':'')+(x.copy?' · copy : '+ab+(x.aboFin?' · prochain prélèvement le '+new Date(x.aboFin).toLocaleDateString('fr-FR',{day:'numeric',month:'short'}):''):'')+(x.fiche&&x.fiche.payMulti&&remainingOf(x.fiche)>0?' · payé en plusieurs fois, reste '+euro(remainingOf(x.fiche))+' · '+dueTxt(x.fiche):'')+'</span></div>');
+    L.push('<div class="t-l"><b>Offre</b><span>'+esc(T_LBL[x.kind]||'Sans offre')+(x.packOk===false?' · <span style="color:#E8A33D">offre à vérifier</span>':'')+(x.kind==='copy'?(x.abo?' · abonnement '+ab:'')+'<br>'+copyDueTxt(PLAT.members.filter(function(m){ return m.id===x.id; })[0]):x.copy?' · copy inclus':'')+(x.fiche&&x.fiche.payMulti&&remainingOf(x.fiche)>0?' · payé en plusieurs fois, reste '+euro(remainingOf(x.fiche))+' · '+dueTxt(x.fiche):'')+'</span></div>');
     var pv = x.acces ? '<span style="color:var(--gain)">dépôt validé · dans les canaux</span>' : x.preuve==='attente' ? '<span style="color:#E8A33D">preuve à valider</span>' : x.preuve==='refuse' ? '<span style="color:var(--leak)">preuve refusée</span>' : x.preuve ? esc(x.preuve) : 'pas de preuve envoyée'+(x.etapes!=null?' · '+x.etapes+'/5 étapes':'');
     L.push('<div class="t-l"><b>Dépôt</b><span>'+(x.copy||x.uid?pv:'—')+(x.total?' · résultats déclarés : '+(Number(x.total)>=0?'+':'')+fmtN(x.total)+' €':'')+'</span></div>');
     L.push('<div class="t-l"><b>Activité</b><span>⚡ '+fmtN(x.xp)+' XP · niveau '+levelOf(x.xp)+' · '+(x.last?'vu '+ago(x.last):'jamais vu sur la plateforme')+(x.actif?'':' · 🚫 accès retiré')+'</span></div>');
@@ -3272,7 +3292,7 @@ function paintClients(){
     var money = restC>0 ? '<span class="badge" style="background:var(--leak-bg);color:var(--leak)">💶 Doit encore '+euro(restC)+'</span>'+(nextDue(c)?'<span class="badge">📅 '+dueTxt(c)+'</span>':'') : (c.price>0 ? '<span class="badge ok">Payé</span>' : '');
     var md = modsDoneCount(c);
     return '<div class="card ccard"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><h3>'+esc(c.name||'Sans nom')+' <span class="sub" style="font-weight:500;font-size:14px">· '+esc(offer)+'</span></h3><span class="badge'+(active?' ok':'')+'" style="margin:0">'+esc(stLabel)+'</span></div>'
-      +'<div class="p-when" style="margin:0">'+plat+'</div>'+typesTags(typesFiche(c))
+      +'<div class="p-when" style="margin:0">'+plat+'</div>'+typesTags(typesFiche(c))+(copyDue(memberOf(c))?'<div class="p-when" style="margin:0">'+copyDueTxt(memberOf(c))+'</div>':'')
       +'<div class="prog"><span>'+md+'/'+MODULES+' modules</span><div class="bar"><i style="width:'+Math.round(md/MODULES*100)+'%"></i></div></div>'
       +(function(){ var pi = pcInfo(c); if(!pi || !pi.tot) return ''; var ok = pi.pct>=100, late = !ok && Date.now()-(c.startAt||Date.now()) > 7*DAY;
           return '<div class="prog pcprog"><span>🧠 Prise de conscience '+(ok?'<b class="ok">terminée</b>':pi.n+'/'+pi.tot+' vidéos')+'</span><div class="bar'+(late?' late':'')+'"><i style="width:'+pi.pct+'%"></i></div><b class="pcpct'+(ok?' ok':late?' late':'')+'">'+pi.pct+'&nbsp;%</b></div>'; })()
@@ -3733,6 +3753,7 @@ document.addEventListener('click', function(ev){
   var act = el.getAttribute('data-act'), id = el.getAttribute('data-id');
   var byId = function(list){ return list.filter(function(x){ return x.id===id; })[0]; };
   switch(act){
+    case 'tous-copy': TOUS.f = 'copy'; S.tab = 'tous'; render(); window.scrollTo(0,0); break;
     case 'tab': if(el.getAttribute('data-tab')==='more'){ openMore(); break; } closeDlg(); if(SEL.on){ SEL.on = false; SEL.ids = {}; } S.tab = el.getAttribute('data-tab'); render(); window.scrollTo(0,0); break;
     case 'period': S.period = el.getAttribute('data-v'); render(); break;
     case 'gper': S.goalPer = el.getAttribute('data-v'); S.weekOffset = S.goalPer==='lweek' ? -1 : 0; render(); break;
