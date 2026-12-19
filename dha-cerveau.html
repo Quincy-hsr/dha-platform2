@@ -840,7 +840,9 @@ function signes(){ return S.clients.filter(function(c){ return !c.importe; }); }
 function monthOf(c){ return Math.floor((Date.now()-(c.startAt||Date.now()))/(30*DAY))+1; }
 function stepsDone(c){ var n = 0; ONB.forEach(function(k){ if((c.onb||{})[k[0]]) n++; }); MILES.forEach(function(k){ if((c.mil||{})[k[0]]) n++; }); return n; }
 function paidOf(c){ return c.payMulti ? (c.payments||[]).reduce(function(t,x){ return t+(Number(x.amount)||0); },0) : (Number(c.price)||0); }
-function remainingOf(c){ return Math.max(0, (Number(c.price)||0) - paidOf(c)); }
+function isCopySeul(c){ try{ var m = memberOf(c); return !!(m && String(m.pack)==='copy'); }catch(e){ return false; } }
+/* copy trading seul = abonnement (50 € puis 30 €/mois), pas une dette : rien « à encaisser » sur la fiche */
+function remainingOf(c){ if(isCopySeul(c)) return 0; return Math.max(0, (Number(c.price)||0) - paidOf(c)); }
 /* Prochaine échéance (paiement en plusieurs fois) : date choisie dans la fiche, sinon 30 jours après le dernier paiement */
 function nextDue(c){
   if(!c || !c.payMulti || remainingOf(c)<=0) return 0;
@@ -2082,14 +2084,19 @@ function copyDue(m){
   var today = new Date(); today.setHours(0,0,0,0);
   var fin = m.copy_abo_fin ? new Date(m.copy_abo_fin) : null;
   if(fin && !isNaN(fin) && fin >= today) return {start:start.getTime(), at:fin.getTime(), stripe:true};
+  var mo = function(k){ return new Date(start.getFullYear(), start.getMonth()+k, Math.min(start.getDate(), 28)).getTime(); };
+  // paiements notés sur sa fiche : le 1er (50 €) couvre le 1er mois, chaque paiement suivant (30 €) un mois de plus
+  var c = S.clients.filter(function(x){ return x.pseudo && m.pseudo && normPseudo(x.pseudo)===normPseudo(m.pseudo); })[0];
+  var n = c ? (c.payments||[]).length : 0;
+  if(n){ var at = mo(n); return {start:start.getTime(), at:at, stripe:false, retard:at < today.getTime(), fiche:c}; }
   var d = new Date(start), k = 0; d.setHours(0,0,0,0);
-  while(d < today || k===0){ k++; d = new Date(start.getFullYear(), start.getMonth()+k, Math.min(start.getDate(), 28)); }
+  while(d < today || k===0){ k++; d = new Date(mo(k)); }
   return {start:start.getTime(), at:d.getTime(), stripe:false};
 }
 function copyDueTxt(m){
   var q = copyDue(m); if(!q) return '';
   var f = function(t){ return new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'short'}); };
-  return '💳 50 € payés le '+f(q.start)+' · prochain paiement : <b>30 € le '+f(q.at)+'</b>';
+  return '💳 Abonnement copy : 50 € le '+f(q.start)+', puis 30 €/mois · '+(q.retard?'<b style="color:var(--leak)">⚠️ 30 € en retard depuis le '+f(q.at)+'</b>':'prochain paiement : <b>30 € le '+f(q.at)+'</b>');
 }
 function typesFiche(c){
   var m = memberOf(c); if(m){ var t = typesMembre(m); if(t.length) return t; }
@@ -2448,7 +2455,7 @@ function paintTracker(a, b){
     var due = nextDue(c);
     return {c:c, due:due, n:qkNextPay(c), retard:due < now};
   }).concat(PLAT.members.filter(function(m){ return String(m.pack)==='copy' && m.actif!==false && copyDue(m); }).map(function(m){
-    return {m:m, due:copyDue(m).at, n:30, retard:false};
+    return {m:m, due:copyDue(m).at, n:30, retard:!!copyDue(m).retard};
   })).sort(function(x,y){ return x.due-y.due; });
   var reste = S.clients.filter(function(c){ return c.status!=='perdu'; }).reduce(function(t,c){ return t+remainingOf(c); },0);
   var ceMois = att.filter(function(x){ return x.due < finMois; }).reduce(function(t,x){ return t+x.n; },0);
@@ -2459,7 +2466,7 @@ function paintTracker(a, b){
     + '<div><b>'+eur(reste)+'</b><small>reste à encaisser au total</small></div>'
     + '<div><b>'+(srv&&!srv.erreur?eur(mrr)+'/mois':'—')+'</b><small>copy trading récurrent ('+(srv&&!srv.erreur?fmtN(srv.copy_actifs)+' abonné'+(srv.copy_actifs>1?'s':'')+' actif'+(srv.copy_actifs>1?'s':''):'…')+')</small></div></div>';
   if(att.length) hm += '<div class="qk-list det-list" style="margin-top:12px">'+att.slice(0,8).map(function(x){
-      if(x.m) return detRow('@'+esc(x.m.pseudo)+' · copy', 'Attendu le '+esc(dShort(x.due))+' · abonnement 30 €/mois', '+'+euro(x.n), 'tous-copy', x.m.id);
+      if(x.m) return detRow('@'+esc(x.m.pseudo)+' · copy', (x.retard?'<span style="color:var(--leak);font-weight:700">En retard</span> · attendu le ':'Attendu le ')+esc(dShort(x.due))+' · abonnement 30 €/mois', '+'+euro(x.n), 'tous-copy', x.m.id);
       return detRow(esc(x.c.name||'Sans nom'), (x.retard?'<span style="color:var(--leak);font-weight:700">En retard</span> · attendu le ':'Attendu le ')+esc(dShort(x.due))+' · reste '+esc(euro(remainingOf(x.c))), '+'+euro(x.n), 'open-client', x.c.id); }).join('')+'</div>';
   else hm += '<p class="note" style="margin-top:10px">Aucune mensualité en attente.</p>';
   hm += '<p class="note" style="margin:10px 0 0">Les dates attendues sont celles notées dans les fiches, sinon 30 jours après le dernier paiement. Le copy trading n\'est pas compté dans l\'encaissé tant que ses paiements ne sont pas notés dans les fiches.</p>';
@@ -3282,14 +3289,17 @@ function paintClients(){
   function ficheCard(c){
     var st = c.status||'actif', active = st==='actif';
     var stLabel = (CLIENT_STATUS.filter(function(x){return x[0]===st;})[0]||[0,'Actif'])[1];
-    var offer = String(c.offer||'').replace(/\s*\d+\s*€/,'') || 'Formule ?';
-    var m = memberOf(c), rec = c.pseudo ? (PLAT.recent[normPseudo(c.pseudo)]||[]) : [];
+    var m = memberOf(c), PKL = {copy:'Copy trading seul','180':'Essentiel','500':'Groupe','750':'1:1',autre:'Autre',medium:'Ancien forfait'};
+    var offer = (m && String(m.pack)==='copy') ? 'Copy trading seul' : (String(c.offer||'').replace(/\s*\d+\s*€/,'') || (m && PKL[String(m.pack)]) || 'Formule ?');
+    var rec = c.pseudo ? (PLAT.recent[normPseudo(c.pseudo)]||[]) : [];
     var plat = '';
     if(!c.pseudo) plat = '<span class="badge">Pas relié</span> <button type="button" class="iconbtn" data-act="open-client" data-id="'+esc(c.id)+'">Relier son compte</button>';
     else plat = '@'+esc(c.pseudo)+(m && m.actif===false ? ' <span class="badge" style="background:rgba(255,68,102,0.15);color:#c41d43;border-color:rgba(214,40,80,0.5)">🚫 Accès retiré</span>' : '')+(m ? ' · ⚡ '+fmtN(m.xp||0)+' XP · niveau '+levelOf(m.xp) : (PLAT.members.length?' <span class="badge">Compte introuvable</span>':''))+(rec[0] ? ' · actif '+ago(new Date(rec[0].created_at).getTime()) : '')+' <button type="button" class="iconbtn" data-act="relink" data-id="'+esc(c.id)+'">Changer</button>';
     var alert = '', restC = remainingOf(c);
     { var late = active ? lateInfo(c) : ''; if(late) alert = late; }
-    var money = restC>0 ? '<span class="badge" style="background:var(--leak-bg);color:var(--leak)">💶 Doit encore '+euro(restC)+'</span>'+(nextDue(c)?'<span class="badge">📅 '+dueTxt(c)+'</span>':'') : (c.price>0 ? '<span class="badge ok">Payé</span>' : '');
+    var money = restC>0 ? '<span class="badge" style="background:var(--leak-bg);color:var(--leak)">💶 Doit encore '+euro(restC)+'</span>'+(nextDue(c)?'<span class="badge">📅 '+dueTxt(c)+'</span>':'') : (c.price>0 && !isCopySeul(c) ? '<span class="badge ok">Payé</span>' : '');
+    if(isCopySeul(c) && copyDue(m)){ var cq = copyDue(m);
+      var np = (c.payments||[]).length; money = (np ? '<span class="badge ok">✅ '+(np===1?'50 € reçus (1er mois)':euro(50+30*(np-1))+' reçus · '+np+' mois')+'</span>' : '')+(cq.retard?'<span class="badge" style="background:var(--leak-bg);color:var(--leak)">⚠️ 30 € en retard depuis le '+esc(dShort(cq.at))+'</span>':'<span class="badge" style="background:rgba(255,255,255,0.07);color:#E8F4FF;border-color:rgba(255,255,255,0.15)">📅 Prochain : 30 € le '+esc(dShort(cq.at))+'</span>')+'<button type="button" class="btn small" style="margin-left:6px" data-act="copy-paid" data-id="'+esc(c.id)+'">✅ 30 € reçus</button>'; }
     var md = modsDoneCount(c);
     return '<div class="card ccard"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><h3>'+esc(c.name||'Sans nom')+' <span class="sub" style="font-weight:500;font-size:14px">· '+esc(offer)+'</span></h3><span class="badge'+(active?' ok':'')+'" style="margin:0">'+esc(stLabel)+'</span></div>'
       +'<div class="p-when" style="margin:0">'+plat+'</div>'+typesTags(typesFiche(c))+(copyDue(memberOf(c))?'<div class="p-when" style="margin:0">'+copyDueTxt(memberOf(c))+'</div>':'')
@@ -3753,6 +3763,7 @@ document.addEventListener('click', function(ev){
   var act = el.getAttribute('data-act'), id = el.getAttribute('data-id');
   var byId = function(list){ return list.filter(function(x){ return x.id===id; })[0]; };
   switch(act){
+    case 'copy-paid': copyPaid(el.getAttribute('data-id')); break;
     case 'tous-copy': TOUS.f = 'copy'; S.tab = 'tous'; render(); window.scrollTo(0,0); break;
     case 'tab': if(el.getAttribute('data-tab')==='more'){ openMore(); break; } closeDlg(); if(SEL.on){ SEL.on = false; SEL.ids = {}; } S.tab = el.getAttribute('data-tab'); render(); window.scrollTo(0,0); break;
     case 'period': S.period = el.getAttribute('data-v'); render(); break;
@@ -4415,6 +4426,13 @@ function quickContent(){
   var o = {id:uid(), date:Date.now(), platform:QK.cplat, format:QK.fmt, cta:CTAS[0], hook:(($('#qkHook')||{}).value||'').trim(), views:0, saves:0, leads:0, clients:0};
   if(o.platform==='Les deux'){ o.ig = {views:0, saves:0, leads:0, clients:0}; o.tt = {views:0, saves:0, leads:0, clients:0}; }
   safe(put('content', o)).then(function(){ toast('Contenu ajouté'); closeDlg(); }).catch(function(){});
+}
+function copyPaid(id){
+  var c = S.clients.filter(function(x){ return x.id===id; })[0]; if(!c) return;
+  var pays = [{at:Date.now(), amount:30}].concat(c.payments||[]);
+  safe(put('clients', Object.assign({}, c, {payMulti:true, payments:pays, payNext:0}))).then(function(){
+    c.payments = pays; c.payMulti = true; c.payNext = 0; toast('✅ 30 € de copy notés pour '+(c.name||'ce membre')); render();
+  }).catch(function(){ toast('Échec de l\'enregistrement'); });
 }
 function quickPay(id, n){
   var c = S.clients.filter(function(x){ return x.id===id; })[0]; n = Number(n)||0; if(!c || n<=0) return;
