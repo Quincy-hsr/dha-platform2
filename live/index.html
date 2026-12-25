@@ -37,6 +37,16 @@ input::placeholder{color:#8596BA}
 input:focus-visible,select:focus-visible,a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .f{margin-bottom:14px}
 .tel{display:flex;gap:8px}.tel select{flex:0 0 112px;padding:0 8px}.tel input{min-width:0}
+.sx{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}.duo>div{min-width:0}
+fieldset{border:0;min-width:0}legend{font-weight:700;font-size:14px;margin-bottom:6px;padding:0}legend span{font-weight:500;color:var(--dim)}
+.ch{position:relative;display:flex;align-items:center;gap:12px;min-height:50px;margin:0;padding:11px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:#111E3F;font-weight:600;font-size:15px;line-height:1.35;cursor:pointer}
+.ch+.ch{margin-top:8px}.sx .ch{margin:0;justify-content:center}
+.ch input{appearance:none;-webkit-appearance:none;flex:0 0 22px;width:22px;height:22px;min-height:0;padding:0;margin:0;border:2px solid #8596BA;border-radius:7px;background:transparent}
+.ch input[type=radio]{border-radius:50%}
+.ch input:checked{border-color:var(--cyan);background:var(--cyan) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23050914' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat}
+.ch:has(input:checked){border-color:var(--cyan);background:#12305F}
+.ch:has(input:focus-visible){outline:3px solid var(--gold);outline-offset:2px}.ch input:focus-visible{outline:0}
 .err{color:#FF9AA6;font-size:14px;margin-top:6px}.err:empty{display:none}
 .btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;padding:14px 18px;border:0;border-radius:999px;background:linear-gradient(135deg,#3D7DFF,var(--cyan));color:#020610;font-family:Sora,sans-serif;font-weight:700;font-size:17px;text-decoration:none;text-align:center;cursor:pointer}
 .btn:disabled{opacity:.7}
@@ -61,10 +71,20 @@ input:focus-visible,select:focus-visible,a:focus-visible,button:focus-visible{ou
   <div class="cd" id="cd" role="timer" aria-label="Temps restant avant le live"><div><b id="j">–</b><span>jours</span></div><div><b id="h">–</b><span>heures</span></div><div><b id="m">–</b><span>min</span></div><div><b id="s">–</b><span>sec</span></div></div>
 
   <form class="box" id="form" novalidate>
-    <h2>Inscris-toi pour recevoir le lien du live</h2>
-    <div class="f"><label for="prenom">Ton prénom</label><input id="prenom" autocomplete="given-name" maxlength="40" enterkeyhint="next" aria-describedby="e1"/><p class="err" id="e1" role="alert"></p></div>
+    <h2>Inscris-toi pour accéder au groupe et recevoir le lien du live</h2>
+    <fieldset class="f" id="fs"><legend>Tu es</legend><div class="sx"><label class="ch"><input type="radio" name="sexe" value="Homme"/>Un homme</label><label class="ch"><input type="radio" name="sexe" value="Femme"/>Une femme</label></div><p class="err" id="e0" role="alert"></p></fieldset>
+    <div class="f duo"><div><label for="nom">Ton nom</label><input id="nom" autocomplete="family-name" maxlength="60" enterkeyhint="next" aria-describedby="en"/><p class="err" id="en" role="alert"></p></div><div><label for="prenom">Ton prénom</label><input id="prenom" autocomplete="given-name" maxlength="60" enterkeyhint="next" aria-describedby="e1"/><p class="err" id="e1" role="alert"></p></div></div>
+    <div class="f"><label for="sit">Ta situation</label><select id="sit" aria-describedby="es"><option value="">Choisis…</option><option>Étudiant</option><option value="Étudiant en alternance">Alternant</option><option>Salarié</option><option>Intérimaire</option><option>Sans situation</option><option>Autre</option></select><p class="err" id="es" role="alert"></p></div>
     <div class="f"><label for="tel">Ton WhatsApp</label><div class="tel"><select id="ind" aria-label="Indicatif du pays"></select><input id="tel" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="06 12 34 56 78" enterkeyhint="go" aria-describedby="e2"/></div><p class="err" id="e2" role="alert"></p></div>
+    <fieldset class="f" id="obj"><legend>Pourquoi tu rejoins ? <span>Facultatif, plusieurs choix possibles</span></legend>
+      <label class="ch"><input type="checkbox" value="Juste par curiosité"/>Juste par curiosité</label>
+      <label class="ch"><input type="checkbox" value="Développer une autre source de revenus"/>Développer une autre source de revenus à côté de ce que je fais</label>
+      <label class="ch"><input type="checkbox" value="Vivre du trading"/>Vivre du trading</label>
+      <label class="ch"><input type="checkbox" value="Me former avec une équipe"/>Me former avec une équipe</label>
+      <label class="ch"><input type="checkbox" value="Être accompagné par un mentor"/>Être accompagné par un mentor</label>
+    </fieldset>
     <button class="btn" id="go" type="submit">Je m'inscris au live</button>
+    <p class="err" id="eg" role="alert"></p>
     <p class="fine">Quincy pourra t'écrire au sujet du live et de la DHA. Tu peux demander d'arrêter à tout moment. <a href="/dha-confidentialite.html">Confidentialité</a></p>
   </form>
 
@@ -132,15 +152,25 @@ $('cal').href = 'https://calendar.google.com/calendar/render?action=TEMPLATE&tex
 try { if(localStorage.getItem('dha_live_0201')) merci(false); } catch(e){}
 tick();
 
+var essais = 0;
 $('form').addEventListener('submit', async function(e){
   e.preventDefault();
-  var p = $('prenom').value.trim(), t = numero();
+  var x = document.querySelector('input[name=sexe]:checked'), n = $('nom').value.trim(), p = $('prenom').value.trim(), st = $('sit').value, t = numero();
+  $('e0').textContent = x ? '' : 'Choisis une réponse.';
+  $('en').textContent = n ? '' : 'Indique ton nom.';
   $('e1').textContent = p ? '' : 'Indique ton prénom.';
+  $('es').textContent = st ? '' : 'Choisis ta situation.';
   $('e2').textContent = t ? '' : 'Numéro invalide. Exemple : 06 12 34 56 78.';
-  if(!p){ $('prenom').focus(); return; } if(!t){ $('tel').focus(); return; }
+  $('eg').textContent = '';
+  var f = !x ? document.querySelector('input[name=sexe]') : !n ? $('nom') : !p ? $('prenom') : !st ? $('sit') : !t ? $('tel') : null;
+  if(f){ f.focus(); return; }
   $('go').disabled = true; $('go').textContent = 'Un instant…';
-  /* Si la base ne répond pas, la personne peut quand même rejoindre le groupe */
-  try { var r = await DHA.rpc('dha_vsl_lead_add', { p_prenom:p, p_telephone:t, p_email:null, p_source:src, p_canal:'WhatsApp', p_origine:'live' }); if(r && r.ok) localStorage.setItem('dha_live_0201','1'); } catch(err){}
+  var ob = [].map.call(document.querySelectorAll('#obj input:checked'), function(i){ return i.value; }), ok = false;
+  for(var i=0; i<2 && !ok; i++){ try { var r = await DHA.rpc('dha_live_inscription', { p_sexe:x.value, p_nom:n, p_prenom:p, p_situation:st, p_telephone:t, p_objectifs:ob, p_source:src }); ok = !!(r && r.ok); } catch(err){} }
+  essais++;
+  /* Base en panne : on demande de réessayer une fois, puis on laisse passer pour ne perdre personne */
+  if(!ok && essais < 2){ $('go').disabled = false; $('go').textContent = "Je m'inscris au live"; $('eg').textContent = 'Ça n\'a pas marché. Vérifie ta connexion et réessaie.'; return; }
+  if(ok){ try { localStorage.setItem('dha_live_0201','1'); } catch(e2){} }
   merci(true);
 });
 </script>
