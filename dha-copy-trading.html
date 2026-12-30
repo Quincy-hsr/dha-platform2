@@ -135,6 +135,7 @@ body{background:var(--bg);font-family:'Exo 2',sans-serif;color:var(--white);min-
 }
 </style>
 <style>.tib{margin-top:14px;border-radius:14px;border:1px solid rgba(0,212,255,0.4);background:rgba(0,212,255,0.05);overflow:hidden}.tib>summary{cursor:pointer;list-style:none;padding:14px 16px;font-weight:700;color:#E8F4FF;display:flex;align-items:center;gap:10px}.tib>summary::-webkit-details-marker{display:none}.tib>summary::after{content:"▾";margin-left:auto;color:#00D4FF;transition:transform .2s}.tib[open]>summary::after{transform:rotate(180deg)}.tib>summary:focus-visible{outline:2px solid #FFD700;outline-offset:-2px}.tib-b{padding:0 16px 16px;font-size:14px;line-height:1.55;color:rgba(232,244,255,.75)}.tib-gal{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 10px;margin:10px 0 4px;-webkit-overflow-scrolling:touch}.tib-gal img{flex:0 0 min(62%,260px);width:min(62%,260px);height:auto;border-radius:12px;border:1px solid rgba(255,255,255,.12);scroll-snap-align:start}.tib-hint{font-size:12px;color:rgba(232,244,255,.5);margin-bottom:12px}.tib-ib{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0;padding:12px 14px;border-radius:12px;background:#050914;border:1px solid rgba(255,215,0,.45)}.tib-ib b{font-family:Orbitron,sans-serif;font-size:20px;letter-spacing:2px;color:#FFD700}.tib-ib small{display:block;font-size:11px;letter-spacing:1px;color:rgba(232,244,255,.55)}.tib-ib button{margin-left:auto;padding:9px 14px;border-radius:10px;border:1px solid rgba(255,215,0,.5);background:rgba(255,215,0,.1);color:#FFD700;font-weight:700;cursor:pointer}.tib-ib button:focus-visible{outline:2px solid #00D4FF;outline-offset:2px}.tib ol{margin:8px 0 10px 18px}.tib ol li{margin-bottom:4px}.tib ol b{color:#fff}</style>
+<script src="dha-priv.js"></script>
 </head>
 <body>
 <div class="bg-grid"></div>
@@ -259,6 +260,7 @@ function rendrePreuve(c){
 function rendre(c,member){
   c=c||{};
   document.getElementById('ct-vantage').innerHTML=okUrl(c.lien_vantage)?'<a class="ct-btn" href="'+esc(c.lien_vantage)+'" target="_blank" rel="noopener">🔗 OUVRIR MON COMPTE VANTAGE</a>':'<div class="ct-p" style="margin-top:10px;color:var(--dim)">🔗 Le lien d\'inscription arrive très bientôt ici.</div>';
+  if(window.DHAPriv) DHAPriv.noter(document.querySelector('#ct-vantage a.ct-btn'));
   document.getElementById('ct-depot').innerHTML=c.depot_min?'Dépôt minimum conseillé : <b>'+esc(c.depot_min)+'</b>.':'Je t\'indique le dépôt minimum conseillé quand tu m\'écris.';
   var pack=String((member&&member.pack)||''), per=c.periode?' <small style="font-size:11px;color:var(--dim)">'+esc(c.periode)+'</small>':'';
   var mien=pack==='180'?'180':pack==='500'?'500':pack==='750'?'750':(pack?'750':'seul');

@@ -50,12 +50,15 @@
   }
 
   function preparer() {
-    var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
-    [].forEach.call(document.querySelectorAll('a[href*="vantagemarkets.com"]'), function (a) {
-      if (a.closest('.pv-box')) return;
+    if (!document.getElementById('pv-css')) { var st = document.createElement('style'); st.id = 'pv-css'; st.textContent = css; document.head.appendChild(st); } cssOk = true;
+    [].forEach.call(document.querySelectorAll('a[href*="vantagemarkets.com"]'), noter);
+  }
+  var cssOk = false;
+  function noter(a) {
+      if (!a || a.__pvNote || a.closest('.pv-box') || a.closest('.sticky')) return;
+      if (!cssOk && !document.getElementById('pv-css')) { var st2 = document.createElement('style'); st2.id = 'pv-css'; st2.textContent = css; document.head.appendChild(st2); }
+      cssOk = true; a.__pvNote = true;
       var lien = a.href;
-      var petit = a.closest('.sticky');
-      if (petit) return;
       var n = document.createElement('div'); n.className = 'pv-note'; n.setAttribute('role', 'note');
       n.innerHTML = '🕶️ <b>Si le lien ne marche pas, ouvre-le en navigation privée.</b>' +
         '<details class="pv-det"><summary>Comment faire ?</summary><ol>' + ETAPES + '</ol>' +
@@ -63,8 +66,7 @@
       a.parentNode.insertBefore(n, a.nextSibling);
       var b = n.querySelector('.pv-copy');
       b.onclick = function () { copier(lien, function (r) { b.textContent = r ? '✅ Lien copié' : '📋 Copier le lien'; if (r) setTimeout(function () { b.textContent = '📋 Copier le lien'; }, 3000); }); };
-    });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', preparer); else preparer();
-  window.DHAPriv = { ouvrir: fenetre };
+  window.DHAPriv = { ouvrir: fenetre, noter: noter };
 })();
