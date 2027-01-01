@@ -1840,7 +1840,7 @@ function leadMsg(l, n){
   }
   if(n===0 && EB) return 'Salut'+p+'. C\'est Quincy de la DHA. Merci d\'avoir lu l\'ebook jusqu\'au bout, je voulais savoir si ça t\'a bien aidé ?';
   if(n===1 && EB) return 'Tu as pu tester ce que j\'explique dans l\'ebook, la règle du 1 % ou le compte démo ? Si tu as une question, même bête, envoie-la, je te réponds direct 🙏';
-  if(n===0) return (l.vu_pct>=90 ? 'Salut'+p+' 👋 C\'est Quincy de la DHA. Merci d\'avoir regardé la vidéo jusqu\'au bout 🙏 Qu\'est-ce qui t\'a le plus parlé ?' : 'Salut'+p+' 👋 C\'est Quincy de la DHA. T\'as pu regarder la vidéo jusqu\'au bout ?');
+  if(n===0) return (l.vu_pct>=90 ? 'Salut'+p+', c\'est Quincy de la DHA. J\'ai vu que t\'avais regardé ma vidéo, ça va, t\'as bien aimé ?' : 'Salut'+p+' 👋 C\'est Quincy de la DHA. T\'as pu regarder la vidéo jusqu\'au bout ?');
   if(n===1) return 'Tu as eu le temps d\'y repenser ? Si tu as une question, même bête, envoie-la, je te réponds direct 🙏';
   if(n===2){
     if(/tudiant/.test(s)) return 'Y\'a un de mes membres, étudiant comme toi, qui a commencé avec 50 € sur le copy trading. Il trade entre ses cours 📈 Tu veux que je t\'explique comment il s\'organise ?';
