@@ -1834,7 +1834,8 @@ function leadMsg(l, n){
   var p = l.prenom ? ' '+l.prenom : '', s = l.situation||'';
   var EB = l.origine==='ebook';
   if(l.origine==='live'){
-    if(n===0) return 'Salut'+p+', c\'est Quincy de la DHA. Bien reçu ton inscription au live du 2 janvier à 20h15. T\'as pu rejoindre le groupe WhatsApp ? C\'est là que j\'envoie le lien.';
+    if(n===0){ var dj = new Date(), quand = (dj.getFullYear()===2027 && dj.getMonth()===0 && dj.getDate()===2) ? 'ce soir' : (dj.getFullYear()===2027 && dj.getMonth()===0 && dj.getDate()===1) ? 'demain' : 'le 2 janvier';
+      return 'Yo'+p+' ! J\'espère que t\'as la forme mon frérot, bonne année à toi, je te souhaite plein de bonnes choses !! 🥳\nLà je t\'envoie un message pour savoir si t\'es prêt pour l\'événement que je prépare '+quand+' à 20h15 ?'; }
     if(n===1) return 'Dis-moi'+p+', tu trades déjà ou tu découvres ? Comme ça je sais quoi expliquer pendant le live.';
     if(n===2) return 'Si t\'as une question sur la DHA ou sur le live, envoie-la, même bête, je te réponds direct 🙏';
   }
